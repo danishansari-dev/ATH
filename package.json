@@ -1,0 +1,23 @@
+{
+  "name": "ath-intelligent-highlighter",
+  "version": "1.0.0",
+  "description": "Local-first intelligent reading assistant Chrome extension that identifies and highlights high-value webpage content across 15+ site categories.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "test:e2e": "python tests/e2e/run_e2e.py",
+    "test": "npm run typecheck && npm run build && npm run test:unit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.1.33",
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "^22.10.2",
+    "esbuild": "^0.24.2",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.7.2"
+  }
+}
