@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>PostgreSQL vacuum freeze spikes I/O — DevForum Q&amp;A</title>
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"QAPage"}
+    </script>
+  </head>
+  <body>
+    <main>
+      <h1>Why does autovacuum freeze cause sudden disk I/O spikes?</h1>
+      <div class="question-body">
+        <p>Every few weeks our primary PostgreSQL 16 instance hits 95% disk saturation during anti-wraparound vacuum.</p>
+      </div>
+      <div class="accepted-answer">
+        <p>Accepted answer: Lowering autovacuum_freeze_max_age to 150000000 and raising autovacuum_vacuum_cost_limit spreads freeze writes evenly and prevents wraparound saturation spikes.</p>
+        <p>Warning: Never disable autovacuum completely, or transaction ID wraparound will force a full cluster shutdown.</p>
+      </div>
+    </main>
+  </body>
+</html>
