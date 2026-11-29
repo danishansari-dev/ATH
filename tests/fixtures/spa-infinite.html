@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Dynamic SPA &amp; Infinite Scroll Test Harness</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 780px; margin: 30px auto; line-height: 1.6; }
+      .dark-card { background: #0f172a; color: #f8fafc; padding: 14px 18px; border-radius: 10px; margin: 16px 0; }
+      nav a { margin-right: 14px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="/spa/overview" id="nav-overview">Overview</a>
+        <a href="/spa/pricing" id="nav-pricing">Pricing</a>
+        <button type="button" id="btn-load-more">Load Infinite Batch</button>
+      </nav>
+    </header>
+    <main id="app-main">
+      <h1>CloudStream Platform Architecture</h1>
+      <p>Welcome to the engineering portal where developers explore scalable streaming pipelines.</p>
+      <p>In benchmark tests across 50 regions, edge caching cut p95 response latency by 68% while reducing origin bandwidth costs by $14,200 per month.</p>
+      <div class="dark-card">
+        <p>Critical Notice: Legacy v1 webhook signatures expire on December 15, 2026 and must migrate to HMAC-SHA256.</p>
+      </div>
+    </main>
+    <script>
+      const main = document.getElementById('app-main');
+      let batchCount = 0;
+
+      document.getElementById('btn-load-more').addEventListener('click', () => {
+        batchCount += 1;
+        const section = document.createElement('section');
+        section.className = 'infinite-batch';
+        section.innerHTML = `
+          <h2>Stream Shard Batch #${batchCount}</h2>
+          <p>Operators regularly review routine dashboard charts throughout the week.</p>
+          <p>Alert: Batch ${batchCount} throughput improved by ${20 + batchCount * 5}% after enabling zero-copy buffers, and nodes must stay under 75% heap utilization.</p>
+        `;
+        main.appendChild(section);
+      });
+
+      document.getElementById('nav-pricing').addEventListener('click', (e) => {
+        e.preventDefault();
+        history.pushState({ page: 'pricing' }, '', '/spa/pricing');
+        main.innerHTML = `
+          <h1>CloudStream Enterprise Pricing</h1>
+          <p>Choosing the right plan depends on your team workflow and long-term roadmap.</p>
+          <p>Pro Plan costs $49/month (Save 20% with annual billing) and includes 99.99% uptime SLA and 10M monthly events.</p>
+          <p>Warning: Overage traffic beyond 10M events is billed at $0.18 per 10,000 events unless a hard spend cap is enabled.</p>
+        `;
+      });
+
+      document.getElementById('nav-overview').addEventListener('click', (e) => {
+        e.preventDefault();
+        history.pushState({ page: 'overview' }, '', '/spa/overview');
+        main.innerHTML = `
+          <h1>CloudStream Platform Architecture</h1>
+          <p>In benchmark tests across 50 regions, edge caching cut p95 response latency by 68%.</p>
+        `;
+      });
+    </script>
+  </body>
+</html>
