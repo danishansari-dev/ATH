@@ -1,0 +1,14 @@
+/**
+ * Base content stylesheet for ATH fallback <mark> highlights.
+ * Dynamic ::highlight(...) rules are injected into <head> via HighlightRenderer.syncTheme()
+ * so users can change color and intensity instantaneously without page reloads.
+ */
+
+mark.ath-highlight-mark {
+  background-color: rgba(250, 204, 21, 0.3);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+  font: inherit;
+  line-height: inherit;
+}
