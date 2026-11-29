@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Authentication Middleware — CloudCore Documentation</title>
+  </head>
+  <body>
+    <nav class="sidebar-nav"><a href="/docs/intro">Intro</a> <a href="/docs/auth">Auth</a> <a href="/docs/billing">Billing</a></nav>
+    <main>
+      <h1>Authentication Middleware Guide</h1>
+      <p>CloudCore SDK helps teams ship backend endpoints rapidly. Prerequisite: Install SDK v5.1 or newer and configure an active project key before initializing the router.</p>
+      <h2>Installation</h2>
+      <pre><code>npm install @cloudcore/auth</code></pre>
+      <p>Step 1: Set <code>CLOUDCORE_SECRET</code> in your environment variables and pass <code>strictVerify: true</code> in production.</p>
+      <div class="callout admonition-warning">Warning: Never expose signing secrets in client-side browser bundles or disable JWT audience verification in production.</div>
+    </main>
+  </body>
+</html>
