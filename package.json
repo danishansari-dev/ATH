@@ -7,6 +7,7 @@
   "scripts": {
     "generate:icons": "node scripts/generate-icons.mjs",
     "build": "node scripts/build.mjs",
+    "package": "npm run build && node scripts/package.mjs",
     "typecheck": "tsc --noEmit",
     "test:unit": "node --experimental-strip-types --test tests/unit/*.test.ts",
     "test:e2e": "python tests/e2e/run_e2e.py",
