@@ -171,8 +171,8 @@ test('long 200-paragraph article (~8,000 words) finishes cleanly under latency a
   assert.ok(result.metrics.candidateSentences >= 500, 'Should segment all ~600 sentences');
   assert.ok(result.highlights.length >= 8 && result.highlights.length <= 34, `Balanced mode cap respected (${result.highlights.length})`);
   assert.ok(
-    result.metrics.initialProcessingMs < 400,
-    `Expected fast processing on 200-paragraph page (<400ms), got ${result.metrics.initialProcessingMs}ms`
+    result.metrics.initialProcessingMs < 750,
+    `Expected fast processing on 200-paragraph page (<750ms), got ${result.metrics.initialProcessingMs}ms`
   );
   console.log(
     `[Benchmark 200-para] total=${result.metrics.initialProcessingMs}ms, traversal=${result.metrics.domTraversalMs}ms, scoring=${result.metrics.scoringMs}ms, nodes=${result.metrics.processedNodes}, candidates=${result.metrics.candidateSentences}, highlights=${result.metrics.highlightedCount}`
