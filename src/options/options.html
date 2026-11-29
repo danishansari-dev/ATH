@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ATH Highlighter — Settings &amp; Privacy</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="hero">
+        <div class="hero-left">
+          <img src="../icons/icon48.png" alt="ATH" class="hero-icon" />
+          <div>
+            <h1>ATH Intelligent Highlighter</h1>
+            <p>Local-first reading assistant settings, exclusion rules, and personalization controls.</p>
+          </div>
+        </div>
+        <span class="privacy-badge">100% Local · Zero Tracking</span>
+      </header>
+
+      <section class="card">
+        <h2>General Reading Preferences</h2>
+        <div class="form-grid">
+          <label class="field checkbox-field">
+            <input type="checkbox" id="opt-enabled" />
+            <span>Enable automatic webpage highlighting</span>
+          </label>
+          <label class="field checkbox-field">
+            <input type="checkbox" id="opt-feedback" />
+            <span>Show inline feedback pill on highlight hover (Useful / Irrelevant)</span>
+          </label>
+          <label class="field">
+            <span>Default Reading Mode</span>
+            <select id="opt-mode">
+              <option value="minimal">Minimal — Only highest-priority claims &amp; facts</option>
+              <option value="balanced">Balanced — Key takeaways &amp; supporting evidence</option>
+              <option value="detailed">Detailed — Broader context &amp; explanations</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Highlight Intensity</span>
+            <select id="opt-intensity">
+              <option value="subtle">Subtle (Recommended)</option>
+              <option value="standard">Standard</option>
+              <option value="vivid">Vivid</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Highlight Color</span>
+            <select id="opt-color">
+              <option value="amber">Warm Amber</option>
+              <option value="mint">Fresh Mint</option>
+              <option value="sky">Clear Sky</option>
+              <option value="rose">Soft Coral</option>
+              <option value="violet">Focus Violet</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Global Website Exclusion List</h2>
+        <p class="hint">
+          Add domains or wildcard patterns where ATH should stay completely inactive (for example:
+          <code>mail.google.com</code>, <code>*.bank.com</code>, or <code>https://internal.corp/admin/*</code>).
+        </p>
+        <form id="exclude-form" class="inline-form">
+          <input
+            type="text"
+            id="exclude-input"
+            placeholder="e.g. mail.google.com or *.bank.com"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn primary">Add Exclusion</button>
+        </form>
+        <ul id="excluded-list" class="tag-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Temporarily Paused Websites</h2>
+        <p class="hint">Sites paused via the toolbar popup appear here.</p>
+        <ul id="paused-list" class="tag-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Local Personalization &amp; Privacy</h2>
+        <p class="hint">
+          Feedback ("Useful", "Irrelevant", or "Teach missed selection") adjusts local scoring weights inside
+          <code>chrome.storage.local</code>. No webpage text, URLs, or browsing history are ever transmitted or stored externally.
+        </p>
+        <div class="stats-grid">
+          <div class="stat">
+            <span>Useful Marked</span>
+            <strong id="stat-useful">0</strong>
+          </div>
+          <div class="stat">
+            <span>Irrelevant Dismissed</span>
+            <strong id="stat-irrelevant">0</strong>
+          </div>
+          <div class="stat">
+            <span>Missed Taught</span>
+            <strong id="stat-missed">0</strong>
+          </div>
+        </div>
+        <div class="learned-terms">
+          <div>
+            <h3>Boosted Topic Terms</h3>
+            <p id="boosted-terms-list" class="terms-readout">None yet</p>
+          </div>
+          <div>
+            <h3>Downweighted Terms</h3>
+            <p id="suppressed-terms-list" class="terms-readout">None yet</p>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="btn-clear-learning" class="btn">Clear Learned Preferences</button>
+          <button type="button" id="btn-reset-all" class="btn danger">Reset All Settings</button>
+        </div>
+      </section>
+
+      <p id="save-toast" class="save-toast" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
