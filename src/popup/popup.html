@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ATH Reading Assistant</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="popup-shell">
+      <header class="header">
+        <div class="brand">
+          <img src="../icons/icon32.png" alt="ATH" class="brand-icon" />
+          <div>
+            <h1 class="brand-title">ATH Highlighter</h1>
+            <p class="brand-sub" id="site-host">Ready on webpage</p>
+          </div>
+        </div>
+        <label class="switch" title="Enable or disable highlighting globally">
+          <input type="checkbox" id="toggle-enabled" />
+          <span class="slider"></span>
+        </label>
+      </header>
+
+      <section class="status-card" aria-live="polite">
+        <div class="stat-box">
+          <span class="stat-label">Page Category</span>
+          <strong class="stat-value" id="category-name">Analyzing…</strong>
+          <span class="stat-meta" id="secondary-categories"></span>
+        </div>
+        <div class="stat-box stat-count">
+          <span class="stat-label">Highlights</span>
+          <strong class="stat-number" id="highlight-count">0</strong>
+          <span class="stat-meta" id="perf-summary">–</span>
+        </div>
+      </section>
+
+      <div class="reason-chips" id="reason-chips"></div>
+      <div class="banner-notice hidden" id="status-banner"></div>
+
+      <section class="control-group">
+        <span class="group-label">Reading Mode</span>
+        <div class="segmented" id="mode-selector" role="radiogroup" aria-label="Reading Mode">
+          <button type="button" class="seg-btn" data-mode="minimal">
+            <span>Minimal</span>
+            <small>Core only</small>
+          </button>
+          <button type="button" class="seg-btn active" data-mode="balanced">
+            <span>Balanced</span>
+            <small>Key + proof</small>
+          </button>
+          <button type="button" class="seg-btn" data-mode="detailed">
+            <span>Detailed</span>
+            <small>Full context</small>
+          </button>
+        </div>
+      </section>
+
+      <section class="control-row">
+        <div class="control-group flex-1">
+          <span class="group-label">Intensity</span>
+          <div class="pill-row" id="intensity-selector">
+            <button type="button" class="pill-btn active" data-intensity="subtle">Subtle</button>
+            <button type="button" class="pill-btn" data-intensity="standard">Standard</button>
+            <button type="button" class="pill-btn" data-intensity="vivid">Vivid</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="group-label">Color</span>
+          <div class="swatch-row" id="color-selector">
+            <button type="button" class="swatch active" data-color="amber" title="Warm Amber" style="--swatch:#f59e0b"></button>
+            <button type="button" class="swatch" data-color="mint" title="Fresh Mint" style="--swatch:#10b981"></button>
+            <button type="button" class="swatch" data-color="sky" title="Clear Sky" style="--swatch:#0ea5e9"></button>
+            <button type="button" class="swatch" data-color="rose" title="Soft Coral" style="--swatch:#f43f5e"></button>
+            <button type="button" class="swatch" data-color="violet" title="Focus Violet" style="--swatch:#8b5cf6"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="actions-grid">
+        <button type="button" class="action-btn primary" id="btn-reanalyze">Re-analyze Page</button>
+        <button type="button" class="action-btn" id="btn-clear">Remove Highlights</button>
+        <button type="button" class="action-btn" id="btn-pause-site">Pause on Site</button>
+        <button type="button" class="action-btn" id="btn-teach-missed" title="Highlight text you selected on the page to teach ATH">
+          Teach Selection
+        </button>
+      </section>
+
+      <footer class="footer">
+        <button type="button" class="link-btn" id="btn-exclude-site">Exclude Domain</button>
+        <button type="button" class="link-btn" id="btn-open-options">Exclusions &amp; Settings</button>
+        <button type="button" class="link-btn danger" id="btn-reset">Reset</button>
+      </footer>
+    </div>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
