@@ -13,6 +13,7 @@ import type {
 } from '../shared/types.ts';
 import { detectPageCategory } from './category-detector.ts';
 import { extractContentBlocks, extractPageMetadata, type ExtractionOptions } from './dom-extractor.ts';
+import { analyzeLlmRecentTurns, isLlmChatSite } from './llm-chat.ts';
 import { scoreAndSelectHighlights } from './scorer.ts';
 import { segmentContentBlocks } from './segmenter.ts';
 
@@ -36,6 +37,10 @@ export function analyzeDocument(
   settings: ExtensionSettings,
   options: ExtractionOptions & { categoryOverride?: CategoryDetectionResult } = {}
 ): PipelineAnalysisResult {
+  if (!options.root && isLlmChatSite(doc)) {
+    return analyzeLlmRecentTurns(doc, settings);
+  }
+
   const totalStartMs = performance.now();
 
   const metadata = extractPageMetadata(doc);

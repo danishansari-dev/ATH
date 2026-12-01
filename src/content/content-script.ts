@@ -6,6 +6,7 @@
 
 import { analyzeDocument, type PipelineAnalysisResult } from '../engine/pipeline.ts';
 import { HighlightRenderer, type AppliedHighlightItem } from '../engine/highlighter.ts';
+import { isLlmChatSite, isLlmStreaming } from '../engine/llm-chat.ts';
 import { scoreAndSelectHighlights } from '../engine/scorer.ts';
 import { countWords, segmentContentBlocks } from '../engine/segmenter.ts';
 import { buildLexicalModel, extractSegmentSignals } from '../engine/signals.ts';
@@ -46,6 +47,8 @@ class AthContentRuntime {
   private seenFingerprints = new Set<string>();
   private lastAnalysis: PipelineAnalysisResult | null = null;
   private manualCleared = false;
+  private llmRefreshTimer: number | null = null;
+  private llmStreamingRetries = 0;
   private metrics: PerformanceMetrics = {
     initialProcessingMs: 0,
     domTraversalMs: 0,
@@ -148,11 +151,26 @@ class AthContentRuntime {
 
   /**
    * Queues newly added infinite-scroll or dynamic DOM subtrees into bounded idle frames.
+   * On conversational LLM sites, waits for streaming to settle and re-highlights only the
+   * latest 2-3 assistant turns from the bottom.
    * @param roots - Mutated root elements from MutationObserver
    */
   private queueIncrementalBatch(roots: Element[]): void {
     const state = this.getSiteActivityState();
     if (!state.shouldHighlight) return;
+
+    if (isLlmChatSite(document)) {
+      this.scheduleLlmRefresh();
+      return;
+    }
+
+    // If initial scan at document_idle saw an empty SPA shell, run a full analysis once content mounts.
+    if (!this.lastAnalysis || this.lastAnalysis.blocks.length === 0) {
+      this.scheduler.enqueue(() => {
+        void this.runFullAnalysis();
+      });
+      return;
+    }
 
     for (const root of roots) {
       if (!root.isConnected || this.processedElements.has(root)) continue;
@@ -160,6 +178,32 @@ class AthContentRuntime {
         this.processIncrementalSubtree(root);
       });
     }
+  }
+
+  /**
+   * Debounces LLM streaming mutations and refreshes highlights on the latest bottom turns
+   * once generation settles.
+   */
+  private scheduleLlmRefresh(delayMs = 750): void {
+    if (this.llmRefreshTimer !== null) {
+      window.clearTimeout(this.llmRefreshTimer);
+      this.llmRefreshTimer = null;
+    }
+
+    this.llmRefreshTimer = window.setTimeout(() => {
+      this.llmRefreshTimer = null;
+      const state = this.getSiteActivityState();
+      if (!state.shouldHighlight) return;
+
+      if (isLlmStreaming(document) && this.llmStreamingRetries < 20) {
+        this.llmStreamingRetries += 1;
+        this.scheduleLlmRefresh(650);
+        return;
+      }
+
+      this.llmStreamingRetries = 0;
+      void this.runFullAnalysis();
+    }, delayMs);
   }
 
   /**
@@ -227,6 +271,11 @@ class AthContentRuntime {
    * Resets stale route state cleanly when an SPA client-side route change completes.
    */
   private async handleSpaNavigation(): Promise<void> {
+    if (this.llmRefreshTimer !== null) {
+      window.clearTimeout(this.llmRefreshTimer);
+      this.llmRefreshTimer = null;
+    }
+    this.llmStreamingRetries = 0;
     this.manualCleared = false;
     this.renderer.clearAll();
     this.lastAnalysis = null;
@@ -385,6 +434,10 @@ class AthContentRuntime {
     }
 
     window.addEventListener('pagehide', () => {
+      if (this.llmRefreshTimer !== null) {
+        window.clearTimeout(this.llmRefreshTimer);
+        this.llmRefreshTimer = null;
+      }
       this.scheduler.destroy();
       this.lifecycle.destroy();
       this.feedbackUi.destroy();
@@ -407,6 +460,10 @@ class AthContentRuntime {
         return this.buildStatusSnapshot();
       case 'ATH_CLEAR_HIGHLIGHTS':
         this.manualCleared = true;
+        if (this.llmRefreshTimer !== null) {
+          window.clearTimeout(this.llmRefreshTimer);
+          this.llmRefreshTimer = null;
+        }
         this.scheduler.clearPending();
         this.renderer.clearAll();
         this.metrics.highlightedCount = 0;

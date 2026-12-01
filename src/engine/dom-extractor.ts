@@ -22,12 +22,17 @@ const SKIP_SUBTREE_TAGS = new Set([
   'EMBED',
   'VIDEO',
   'AUDIO',
+  'PICTURE',
   'MAP',
   'SELECT',
   'OPTION',
-  'TEXTAREA',
+  'DATALIST',
   'INPUT',
+  'TEXTAREA',
   'BUTTON',
+  'MENU',
+  'METER',
+  'PROGRESS',
   'NAV',
   'FOOTER',
   'HEADER'
@@ -40,10 +45,11 @@ const INTERACTIVE_SKIP_TAGS = new Set([
   'TEXTAREA',
   'OPTION',
   'LABEL',
+  'IMG',
+  'SVG',
   'SCRIPT',
   'STYLE',
-  'NOSCRIPT',
-  'SVG'
+  'NOSCRIPT'
 ]);
 
 const BLOCK_CONTAINER_TAGS = new Set([
@@ -64,7 +70,30 @@ const BLOCK_CONTAINER_TAGS = new Set([
 ]);
 
 const BOILERPLATE_CLASS_RE =
-  /\b(cookie|gdpr|consent|newsletter|subscribe|promo|advert|ad-slot|adsense|breadcrumb|pagination|pager|share-bar|social-share|related-links|related-posts|footer|navbar|nav-menu|sidebar-ad|modal|popup|dialog|toc-list|mw-editsection|reference)\b/i;
+  /\b(cookie|gdpr|consent|newsletter|subscribe|promo|advert|ad-slot|adsense|breadcrumb|pagination|pager|share-bar|social-share|related-links|related-posts|footer|navbar|nav-menu|sidebar|sidenav|side-nav|left-rail|right-rail|modal|popup|dialog|toc|toc-list|vector-toc|table-of-contents|vector-appearance|vector-menu|vector-dropdown|vector-page-toolbar|vector-pinnable|vector-sticky-header|mw-portlet|mw-editsection|mw-jump-link|catlinks|navbox|infobox-image|cdx-radio|cdx-checkbox|cdx-menu|dropdown-menu|toolbar|menubar|sr-only|visually-hidden|skip-link|mw-references|reflist)\b/i;
+
+const PRUNED_ARIA_ROLES = new Set([
+  'navigation',
+  'banner',
+  'contentinfo',
+  'dialog',
+  'alertdialog',
+  'menu',
+  'menubar',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'tablist',
+  'tab',
+  'tree',
+  'treeitem',
+  'toolbar',
+  'complementary',
+  'search',
+  'listbox',
+  'radiogroup',
+  'combobox'
+]);
 
 const POSITIVE_CONTENT_RE =
   /\b(article|post-content|entry-content|story-body|main-content|content-body|markdown-body|prose|callout|admonition|warning|notice|alert|tip|product|price|offer|spec|job|salary|qualification|recipe|ingredient|instruction|abstract|verdict|pros|cons|review|answer|comment-body|thread)\b/i;
@@ -79,6 +108,7 @@ export interface ExtractionOptions {
   root?: Element;
   skipElements?: WeakSet<Element>;
   maxBlocks?: number;
+  skipAncestorPrune?: boolean;
 }
 
 export interface ExtractionResult {
@@ -130,7 +160,7 @@ function isElementVisible(el: Element, doc: Document): boolean {
     .checkVisibility;
   if (typeof maybeCheck === 'function') {
     try {
-      return maybeCheck.call(el, { checkOpacity: true, checkVisibilityCSS: true });
+      return maybeCheck.call(el, { checkOpacity: false, checkVisibilityCSS: true });
     } catch {
       // Fall through to getComputedStyle in partial DOM shims.
     }
@@ -172,8 +202,12 @@ function shouldPruneSubtree(el: Element, doc: Document): boolean {
   }
 
   const roleAttr = (el.getAttribute('role') ?? '').toLowerCase();
-  if (roleAttr === 'navigation' || roleAttr === 'banner' || roleAttr === 'contentinfo' || roleAttr === 'dialog') {
+  if (PRUNED_ARIA_ROLES.has(roleAttr)) {
     return true;
+  }
+
+  if (tag === 'BODY' || tag === 'HTML') {
+    return false;
   }
 
   const descriptor = `${el.id} ${typeof el.className === 'string' ? el.className : ''}`;
@@ -182,9 +216,35 @@ function shouldPruneSubtree(el: Element, doc: Document): boolean {
   }
 
   if (BOILERPLATE_CLASS_RE.test(descriptor) && !POSITIVE_CONTENT_RE.test(descriptor)) {
+    // Angular Material's <mat-sidenav-content> wraps the main page body on apps like Gemini.
+    if (tag === 'MAT-SIDENAV-CONTENT' || /\bmat-sidenav-content\b/i.test(descriptor)) {
+      return false;
+    }
+    // Never prune layout wrappers (e.g., "with-sidebar", "modal-open") that enclose the main article.
+    if (el.querySelector('main, article, [role="main"]')) {
+      return false;
+    }
     return true;
   }
 
+  return false;
+}
+
+/**
+ * Checks whether an element or any of its ancestors should be pruned (used when
+ * incremental extraction starts at a nested subtree root).
+ * @param el - Starting element
+ * @param doc - Owning document
+ * @returns True if any ancestor up to body is non-content chrome
+ */
+function hasPrunedAncestor(el: Element, doc: Document): boolean {
+  let cur: Element | null = el;
+  while (cur && cur !== doc.body && cur !== doc.documentElement) {
+    if (shouldPruneSubtree(cur, doc)) {
+      return true;
+    }
+    cur = cur.parentElement;
+  }
   return false;
 }
 
@@ -427,6 +487,28 @@ function collectBlockTextRuns(
   return { text, runs, linkDensity };
 }
 
+const NON_LEAF_CHILD_TAGS = new Set([
+  'DIV',
+  'SECTION',
+  'ARTICLE',
+  'MAIN',
+  'ASIDE',
+  'NAV',
+  'HEADER',
+  'FOOTER',
+  'UL',
+  'OL',
+  'DL',
+  'TABLE',
+  'PRE',
+  'FORM',
+  'FIELDSET',
+  'FIGURE',
+  'DETAILS',
+  'DIALOG',
+  'HR'
+]);
+
 /**
  * Determines whether a generic container (`DIV`/`SECTION`/`ARTICLE`) acts as a leaf text block
  * (contains substantial direct text or inline-only markup without nested block-level children).
@@ -441,18 +523,19 @@ function isLeafTextContainer(el: Element): boolean {
 
   for (let i = 0; i < el.children.length; i++) {
     const childTag = el.children[i].tagName.toUpperCase();
-    if (
-      BLOCK_CONTAINER_TAGS.has(childTag) ||
-      childTag === 'DIV' ||
-      childTag === 'SECTION' ||
-      childTag === 'ARTICLE' ||
-      childTag === 'UL' ||
-      childTag === 'OL' ||
-      childTag === 'TABLE' ||
-      childTag === 'PRE'
-    ) {
+    if (BLOCK_CONTAINER_TAGS.has(childTag) || NON_LEAF_CHILD_TAGS.has(childTag)) {
       return false;
     }
+  }
+
+  // Avoid treating form-control or radio/checkbox option wrappers as prose leaf containers.
+  // Allow inline <button> (e.g., citation pills in AI Search / ChatGPT) since collectBlockTextRuns skips button text.
+  if (
+    el.querySelector(
+      'input, select, textarea, [role="radio"], [role="checkbox"], [role="menuitem"], [role="tab"]'
+    )
+  ) {
+    return false;
   }
 
   return (el.textContent?.trim().length ?? 0) >= 18;
@@ -641,6 +724,16 @@ export function extractContentBlocks(
     return { blocks: [], processedNodes: 0, domTraversalMs: 0 };
   }
 
+  // If incremental extraction starts inside a pruned region (nav/header/sidebar), bail early.
+  if (
+    !options.skipAncestorPrune &&
+    root !== doc.body &&
+    root !== doc.documentElement &&
+    hasPrunedAncestor(root, doc)
+  ) {
+    return { blocks: [], processedNodes: 0, domTraversalMs: 0 };
+  }
+
   const maxBlocks = options.maxBlocks ?? 1800;
   const surfaceCache = new WeakMap<Element, 'light' | 'dark'>();
   const win = doc.defaultView;
@@ -651,26 +744,39 @@ export function extractContentBlocks(
   let activeHeadingLevel = activeHeading ? 1 : 0;
 
   const rawBlocks: ContentBlock[] = [];
-  const walker = doc.createTreeWalker(root, 1 /* NodeFilter.SHOW_ELEMENT */, {
-    acceptNode(node: Node): number {
-      processedNodes += 1;
-      const el = node as Element;
-      if (options.skipElements?.has(el)) {
-        return 2; // NodeFilter.FILTER_REJECT (skip subtree)
+  const candidateElements: Element[] = [];
+  const shadowRoots: ShadowRoot[] = [];
+
+  const collectFromRoot = (walkRoot: Node): void => {
+    const walker = doc.createTreeWalker(walkRoot, 1 /* NodeFilter.SHOW_ELEMENT */, {
+      acceptNode(node: Node): number {
+        processedNodes += 1;
+        const el = node as Element;
+        if (options.skipElements?.has(el)) {
+          return 2; // NodeFilter.FILTER_REJECT (skip subtree)
+        }
+        if (shouldPruneSubtree(el, doc)) {
+          return 2; // NodeFilter.FILTER_REJECT
+        }
+        if (el.shadowRoot) {
+          shadowRoots.push(el.shadowRoot);
+        }
+        const tag = el.tagName.toUpperCase();
+        if (BLOCK_CONTAINER_TAGS.has(tag) || isLeafTextContainer(el)) {
+          return 1; // NodeFilter.FILTER_ACCEPT
+        }
+        return 3; // NodeFilter.FILTER_SKIP (descend into children)
       }
-      if (shouldPruneSubtree(el, doc)) {
-        return 2; // NodeFilter.FILTER_REJECT
-      }
-      const tag = el.tagName.toUpperCase();
-      if (BLOCK_CONTAINER_TAGS.has(tag) || isLeafTextContainer(el)) {
-        return 1; // NodeFilter.FILTER_ACCEPT
-      }
-      return 3; // NodeFilter.FILTER_SKIP (descend into children)
+    });
+
+    let nextEl = walker.nextNode();
+    while (nextEl && candidateElements.length < maxBlocks) {
+      candidateElements.push(nextEl as Element);
+      nextEl = walker.nextNode();
     }
-  });
+  };
 
   // Check root itself if incremental observer passed a paragraph/block directly.
-  const candidateElements: Element[] = [];
   if (
     root !== doc.body &&
     root !== doc.documentElement &&
@@ -680,10 +786,11 @@ export function extractContentBlocks(
     candidateElements.push(root);
   }
 
-  let nextEl = walker.nextNode();
-  while (nextEl && candidateElements.length < maxBlocks) {
-    candidateElements.push(nextEl as Element);
-    nextEl = walker.nextNode();
+  collectFromRoot(root);
+
+  // Pierce open Shadow DOM trees (e.g., Reddit shreddit-* web components).
+  for (let i = 0; i < shadowRoots.length && candidateElements.length < maxBlocks; i++) {
+    collectFromRoot(shadowRoots[i]);
   }
 
   for (const el of candidateElements) {
@@ -751,7 +858,12 @@ export function extractContentBlocks(
         block.inMainContent = true;
         break;
       }
-      cur = cur.parentElement;
+      if (cur.parentElement) {
+        cur = cur.parentElement;
+      } else {
+        const rootNode = cur.getRootNode?.();
+        cur = rootNode && 'host' in rootNode ? ((rootNode as ShadowRoot).host ?? null) : null;
+      }
     }
     if (mainContainers.size === 0) {
       block.inMainContent = true;

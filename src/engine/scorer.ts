@@ -160,7 +160,12 @@ function computeWeightedScore(
   const top3 = activeSpecialized[2] ?? 0;
   const domainScore = Math.min(1, 0.78 * top1 + 0.22 * top2 + 0.1 * top3);
 
+  // On pure prose / conversational / narrative text without specialized stats/prices/dates,
+  // prevent zero-valued domain signals from crushing semantically central sentences below minScore.
   let combined = 0.36 * foundationScore + 0.64 * domainScore;
+  if (domainScore < foundationScore) {
+    combined = Math.max(combined, 0.72 * foundationScore + 0.28 * domainScore);
+  }
 
   // Reward strong multi-signal corroboration (e.g., claim + metric, price + warning).
   if (top1 >= 0.45 && top2 >= 0.35) {
@@ -282,19 +287,27 @@ export function scoreAndSelectHighlights(
   const weights = blendCategoryWeights(categoryResult);
   const modeCfg = READING_MODE_CONFIG[settings.readingMode];
 
+  const isStructuredCategory = ['ecommerce', 'jobs', 'recipe', 'comparison', 'reviews', 'finance'].includes(
+    categoryResult.primary
+  );
+  const mainContentSegmentCount = segments.filter((s) => s.block.inMainContent).length;
+  const hasStrongMainContent = mainContentSegmentCount >= 5;
+
   const evaluated: EvaluatedCandidate[] = [];
   let bestFallbackCandidate: EvaluatedCandidate | null = null;
   for (const seg of segments) {
     const { signals, reasons, tokens } = extractSegmentSignals(seg, model);
     const score = computeWeightedScore(signals, tokens, weights, settings, categoryResult);
 
-    const isStructuredCategory = ['ecommerce', 'jobs', 'recipe', 'comparison', 'reviews', 'finance'].includes(
-      categoryResult.primary
-    );
-    const adjustedScore =
-      !seg.block.inMainContent && !isStructuredCategory && signals.warningsNotices < 0.5 && signals.pricesDiscounts < 0.5
-        ? score * 0.72
-        : score;
+    // Strongly suppress peripheral sidebar/rail text on prose pages when a primary main region exists.
+    const isPeripheral =
+      !seg.block.inMainContent &&
+      !isStructuredCategory &&
+      signals.warningsNotices < 0.5 &&
+      signals.pricesDiscounts < 0.5;
+    const adjustedScore = isPeripheral
+      ? score * (hasStrongMainContent ? 0.35 : 0.72)
+      : score;
 
     const dedupeSet = new Set(tokens);
     const literals = seg.text.match(/[$€£]?\d[\d.,]*%?/g);
@@ -321,7 +334,11 @@ export function scoreAndSelectHighlights(
   }
 
   if (evaluated.length === 0) {
-    if (bestFallbackCandidate && bestFallbackCandidate.score >= 0.24 && segments.length >= 2) {
+    if (
+      bestFallbackCandidate &&
+      bestFallbackCandidate.score >= 0.16 &&
+      (segments.length >= 2 || (bestFallbackCandidate.segment.block.inMainContent && bestFallbackCandidate.segment.wordCount >= 5))
+    ) {
       evaluated.push(bestFallbackCandidate);
     } else {
       return { highlights: [], scoringMs: Number((performance.now() - startMs).toFixed(2)) };

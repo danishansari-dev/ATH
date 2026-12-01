@@ -213,12 +213,17 @@
     "EMBED",
     "VIDEO",
     "AUDIO",
+    "PICTURE",
     "MAP",
     "SELECT",
     "OPTION",
-    "TEXTAREA",
+    "DATALIST",
     "INPUT",
+    "TEXTAREA",
     "BUTTON",
+    "MENU",
+    "METER",
+    "PROGRESS",
     "NAV",
     "FOOTER",
     "HEADER"
@@ -230,10 +235,11 @@
     "TEXTAREA",
     "OPTION",
     "LABEL",
+    "IMG",
+    "SVG",
     "SCRIPT",
     "STYLE",
-    "NOSCRIPT",
-    "SVG"
+    "NOSCRIPT"
   ]);
   var BLOCK_CONTAINER_TAGS = /* @__PURE__ */ new Set([
     "P",
@@ -251,7 +257,29 @@
     "FIGCAPTION",
     "SUMMARY"
   ]);
-  var BOILERPLATE_CLASS_RE = /\b(cookie|gdpr|consent|newsletter|subscribe|promo|advert|ad-slot|adsense|breadcrumb|pagination|pager|share-bar|social-share|related-links|related-posts|footer|navbar|nav-menu|sidebar-ad|modal|popup|dialog|toc-list|mw-editsection|reference)\b/i;
+  var BOILERPLATE_CLASS_RE = /\b(cookie|gdpr|consent|newsletter|subscribe|promo|advert|ad-slot|adsense|breadcrumb|pagination|pager|share-bar|social-share|related-links|related-posts|footer|navbar|nav-menu|sidebar|sidenav|side-nav|left-rail|right-rail|modal|popup|dialog|toc|toc-list|vector-toc|table-of-contents|vector-appearance|vector-menu|vector-dropdown|vector-page-toolbar|vector-pinnable|vector-sticky-header|mw-portlet|mw-editsection|mw-jump-link|catlinks|navbox|infobox-image|cdx-radio|cdx-checkbox|cdx-menu|dropdown-menu|toolbar|menubar|sr-only|visually-hidden|skip-link|mw-references|reflist)\b/i;
+  var PRUNED_ARIA_ROLES = /* @__PURE__ */ new Set([
+    "navigation",
+    "banner",
+    "contentinfo",
+    "dialog",
+    "alertdialog",
+    "menu",
+    "menubar",
+    "menuitem",
+    "menuitemcheckbox",
+    "menuitemradio",
+    "tablist",
+    "tab",
+    "tree",
+    "treeitem",
+    "toolbar",
+    "complementary",
+    "search",
+    "listbox",
+    "radiogroup",
+    "combobox"
+  ]);
   var POSITIVE_CONTENT_RE = /\b(article|post-content|entry-content|story-body|main-content|content-body|markdown-body|prose|callout|admonition|warning|notice|alert|tip|product|price|offer|spec|job|salary|qualification|recipe|ingredient|instruction|abstract|verdict|pros|cons|review|answer|comment-body|thread)\b/i;
   var CALLOUT_RE = /\b(callout|admonition|warning|caution|danger|alert|notice|note|tip|important|verdict|tldr|summary-box|key-takeaway)\b/i;
   var PRODUCT_OR_JOB_CARD_RE = /\b(product|buy-box|pricing|price-box|offer|salary|compensation|job-meta|spec|ingredients|recipe-meta|review-verdict|pros-cons)\b/i;
@@ -277,7 +305,7 @@
     const maybeCheck = el.checkVisibility;
     if (typeof maybeCheck === "function") {
       try {
-        return maybeCheck.call(el, { checkOpacity: true, checkVisibilityCSS: true });
+        return maybeCheck.call(el, { checkOpacity: false, checkVisibilityCSS: true });
       } catch {
       }
     }
@@ -305,15 +333,34 @@
       return true;
     }
     const roleAttr = (el.getAttribute("role") ?? "").toLowerCase();
-    if (roleAttr === "navigation" || roleAttr === "banner" || roleAttr === "contentinfo" || roleAttr === "dialog") {
+    if (PRUNED_ARIA_ROLES.has(roleAttr)) {
       return true;
+    }
+    if (tag === "BODY" || tag === "HTML") {
+      return false;
     }
     const descriptor = `${el.id} ${typeof el.className === "string" ? el.className : ""}`;
     if (tag === "ASIDE" && !POSITIVE_CONTENT_RE.test(descriptor)) {
       return true;
     }
     if (BOILERPLATE_CLASS_RE.test(descriptor) && !POSITIVE_CONTENT_RE.test(descriptor)) {
+      if (tag === "MAT-SIDENAV-CONTENT" || /\bmat-sidenav-content\b/i.test(descriptor)) {
+        return false;
+      }
+      if (el.querySelector('main, article, [role="main"]')) {
+        return false;
+      }
       return true;
+    }
+    return false;
+  }
+  function hasPrunedAncestor(el, doc) {
+    let cur = el;
+    while (cur && cur !== doc.body && cur !== doc.documentElement) {
+      if (shouldPruneSubtree(cur, doc)) {
+        return true;
+      }
+      cur = cur.parentElement;
     }
     return false;
   }
@@ -492,6 +539,27 @@
     const linkDensity = Math.min(1, linkChars / nonSpaceLen);
     return { text, runs, linkDensity };
   }
+  var NON_LEAF_CHILD_TAGS = /* @__PURE__ */ new Set([
+    "DIV",
+    "SECTION",
+    "ARTICLE",
+    "MAIN",
+    "ASIDE",
+    "NAV",
+    "HEADER",
+    "FOOTER",
+    "UL",
+    "OL",
+    "DL",
+    "TABLE",
+    "PRE",
+    "FORM",
+    "FIELDSET",
+    "FIGURE",
+    "DETAILS",
+    "DIALOG",
+    "HR"
+  ]);
   function isLeafTextContainer(el) {
     const tag = el.tagName.toUpperCase();
     if (tag !== "DIV" && tag !== "SECTION" && tag !== "ARTICLE" && tag !== "DD" && tag !== "ASIDE") {
@@ -499,9 +567,14 @@
     }
     for (let i = 0; i < el.children.length; i++) {
       const childTag = el.children[i].tagName.toUpperCase();
-      if (BLOCK_CONTAINER_TAGS.has(childTag) || childTag === "DIV" || childTag === "SECTION" || childTag === "ARTICLE" || childTag === "UL" || childTag === "OL" || childTag === "TABLE" || childTag === "PRE") {
+      if (BLOCK_CONTAINER_TAGS.has(childTag) || NON_LEAF_CHILD_TAGS.has(childTag)) {
         return false;
       }
+    }
+    if (el.querySelector(
+      'input, select, textarea, [role="radio"], [role="checkbox"], [role="menuitem"], [role="tab"]'
+    )) {
+      return false;
     }
     return (el.textContent?.trim().length ?? 0) >= 18;
   }
@@ -637,6 +710,9 @@
     if (!root) {
       return { blocks: [], processedNodes: 0, domTraversalMs: 0 };
     }
+    if (!options.skipAncestorPrune && root !== doc.body && root !== doc.documentElement && hasPrunedAncestor(root, doc)) {
+      return { blocks: [], processedNodes: 0, domTraversalMs: 0 };
+    }
     const maxBlocks = options.maxBlocks ?? 1800;
     const surfaceCache = /* @__PURE__ */ new WeakMap();
     const win = doc.defaultView;
@@ -645,31 +721,41 @@
     let activeHeading = doc.querySelector("h1")?.textContent?.replace(/\s+/g, " ").trim() ?? "";
     let activeHeadingLevel = activeHeading ? 1 : 0;
     const rawBlocks = [];
-    const walker = doc.createTreeWalker(root, 1, {
-      acceptNode(node) {
-        processedNodes += 1;
-        const el = node;
-        if (options.skipElements?.has(el)) {
-          return 2;
-        }
-        if (shouldPruneSubtree(el, doc)) {
-          return 2;
-        }
-        const tag = el.tagName.toUpperCase();
-        if (BLOCK_CONTAINER_TAGS.has(tag) || isLeafTextContainer(el)) {
-          return 1;
-        }
-        return 3;
-      }
-    });
     const candidateElements = [];
+    const shadowRoots = [];
+    const collectFromRoot = (walkRoot) => {
+      const walker = doc.createTreeWalker(walkRoot, 1, {
+        acceptNode(node) {
+          processedNodes += 1;
+          const el = node;
+          if (options.skipElements?.has(el)) {
+            return 2;
+          }
+          if (shouldPruneSubtree(el, doc)) {
+            return 2;
+          }
+          if (el.shadowRoot) {
+            shadowRoots.push(el.shadowRoot);
+          }
+          const tag = el.tagName.toUpperCase();
+          if (BLOCK_CONTAINER_TAGS.has(tag) || isLeafTextContainer(el)) {
+            return 1;
+          }
+          return 3;
+        }
+      });
+      let nextEl = walker.nextNode();
+      while (nextEl && candidateElements.length < maxBlocks) {
+        candidateElements.push(nextEl);
+        nextEl = walker.nextNode();
+      }
+    };
     if (root !== doc.body && root !== doc.documentElement && !shouldPruneSubtree(root, doc) && (BLOCK_CONTAINER_TAGS.has(root.tagName.toUpperCase()) || isLeafTextContainer(root))) {
       candidateElements.push(root);
     }
-    let nextEl = walker.nextNode();
-    while (nextEl && candidateElements.length < maxBlocks) {
-      candidateElements.push(nextEl);
-      nextEl = walker.nextNode();
+    collectFromRoot(root);
+    for (let i = 0; i < shadowRoots.length && candidateElements.length < maxBlocks; i++) {
+      collectFromRoot(shadowRoots[i]);
     }
     for (const el of candidateElements) {
       const tag = el.tagName.toUpperCase();
@@ -721,7 +807,12 @@
           block.inMainContent = true;
           break;
         }
-        cur = cur.parentElement;
+        if (cur.parentElement) {
+          cur = cur.parentElement;
+        } else {
+          const rootNode = cur.getRootNode?.();
+          cur = rootNode && "host" in rootNode ? rootNode.host ?? null : null;
+        }
       }
       if (mainContainers.size === 0) {
         block.inMainContent = true;
@@ -1775,6 +1866,9 @@
     const top3 = activeSpecialized[2] ?? 0;
     const domainScore = Math.min(1, 0.78 * top1 + 0.22 * top2 + 0.1 * top3);
     let combined = 0.36 * foundationScore + 0.64 * domainScore;
+    if (domainScore < foundationScore) {
+      combined = Math.max(combined, 0.72 * foundationScore + 0.28 * domainScore);
+    }
     if (top1 >= 0.45 && top2 >= 0.35) {
       combined += 0.08;
     }
@@ -1838,15 +1932,18 @@
     const model = buildLexicalModel(blocks, meta.title, meta.h1);
     const weights = blendCategoryWeights(categoryResult);
     const modeCfg = READING_MODE_CONFIG[settings.readingMode];
+    const isStructuredCategory = ["ecommerce", "jobs", "recipe", "comparison", "reviews", "finance"].includes(
+      categoryResult.primary
+    );
+    const mainContentSegmentCount = segments.filter((s) => s.block.inMainContent).length;
+    const hasStrongMainContent = mainContentSegmentCount >= 5;
     const evaluated = [];
     let bestFallbackCandidate = null;
     for (const seg of segments) {
       const { signals, reasons, tokens } = extractSegmentSignals(seg, model);
       const score = computeWeightedScore(signals, tokens, weights, settings, categoryResult);
-      const isStructuredCategory = ["ecommerce", "jobs", "recipe", "comparison", "reviews", "finance"].includes(
-        categoryResult.primary
-      );
-      const adjustedScore = !seg.block.inMainContent && !isStructuredCategory && signals.warningsNotices < 0.5 && signals.pricesDiscounts < 0.5 ? score * 0.72 : score;
+      const isPeripheral = !seg.block.inMainContent && !isStructuredCategory && signals.warningsNotices < 0.5 && signals.pricesDiscounts < 0.5;
+      const adjustedScore = isPeripheral ? score * (hasStrongMainContent ? 0.35 : 0.72) : score;
       const dedupeSet = new Set(tokens);
       const literals = seg.text.match(/[$€£]?\d[\d.,]*%?/g);
       if (literals) {
@@ -1868,7 +1965,7 @@
       }
     }
     if (evaluated.length === 0) {
-      if (bestFallbackCandidate && bestFallbackCandidate.score >= 0.24 && segments.length >= 2) {
+      if (bestFallbackCandidate && bestFallbackCandidate.score >= 0.16 && (segments.length >= 2 || bestFallbackCandidate.segment.block.inMainContent && bestFallbackCandidate.segment.wordCount >= 5)) {
         evaluated.push(bestFallbackCandidate);
       } else {
         return { highlights: [], scoringMs: Number((performance.now() - startMs).toFixed(2)) };
@@ -1964,8 +2061,165 @@
     return { highlights, scoringMs };
   }
 
+  // src/engine/llm-chat.ts
+  var KNOWN_LLM_HOSTS = /* @__PURE__ */ new Set([
+    "chatgpt.com",
+    "chat.openai.com",
+    "claude.ai",
+    "gemini.google.com",
+    "aistudio.google.com",
+    "notebooklm.google.com",
+    "perplexity.ai",
+    "www.perplexity.ai",
+    "poe.com",
+    "chat.deepseek.com",
+    "copilot.microsoft.com",
+    "chat.mistral.ai",
+    "grok.com"
+  ]);
+  var ASSISTANT_TURN_SELECTOR_GROUPS = [
+    '[data-message-author-role="assistant"]',
+    'article[data-testid^="conversation-turn-"] .markdown',
+    "model-response",
+    'message-content.model-response-text, .model-response-text, [data-message-author-role="model"]',
+    '[data-testid="assistant-message"], .font-claude-response, .font-claude-message',
+    '.ds-markdown, [data-testid="assistant-response"], [data-role="assistant"], .assistant-message, .message-assistant',
+    '[data-attrid*="ai_overview" i]',
+    "main .markdown.prose, main .prose, main .markdown"
+  ];
+  var STREAMING_INDICATOR_SELECTOR = [
+    '[data-is-streaming="true"]',
+    ".result-streaming",
+    'button[data-testid="stop-button"]',
+    'button[aria-label*="Stop generating" i]',
+    'button[aria-label*="Stop streaming" i]',
+    'button[aria-label*="Stop response" i]'
+  ].join(", ");
+  function isLlmChatSite(doc) {
+    const url = doc.location?.href ?? "";
+    let hostname = "";
+    try {
+      hostname = new URL(url).hostname.toLowerCase();
+    } catch {
+    }
+    if (hostname && KNOWN_LLM_HOSTS.has(hostname)) {
+      return true;
+    }
+    for (const selector of ASSISTANT_TURN_SELECTOR_GROUPS) {
+      if (selector.startsWith("main .") && !doc.querySelector('textarea, [contenteditable="true"][role="textbox"]')) {
+        continue;
+      }
+      if (doc.querySelector(selector)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function isLlmStreaming(doc) {
+    const nodes = doc.querySelectorAll(STREAMING_INDICATOR_SELECTOR);
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.hasAttribute("hidden") || el.hasAttribute("disabled") || el.getAttribute("aria-hidden") === "true" || el.getAttribute("aria-disabled") === "true") {
+        continue;
+      }
+      if (el.style?.display === "none" || el.style?.visibility === "hidden" || el.style?.opacity === "0") {
+        continue;
+      }
+      const maybeCheck = el.checkVisibility;
+      if (typeof maybeCheck === "function") {
+        try {
+          if (!maybeCheck.call(el, { checkOpacity: true, checkVisibilityCSS: true })) continue;
+        } catch {
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+  function findLlmAssistantTurns(doc, maxTurns = 2) {
+    let matched = [];
+    for (const selector of ASSISTANT_TURN_SELECTOR_GROUPS) {
+      const found = Array.from(doc.querySelectorAll(selector));
+      const nonEmpty = found.filter((el) => {
+        if (el.closest("#ath-extension-root, nav, aside, header, footer")) return false;
+        return (el.textContent?.trim().length ?? 0) >= 24;
+      });
+      if (nonEmpty.length > 0) {
+        matched = nonEmpty;
+        break;
+      }
+    }
+    if (matched.length === 0) return [];
+    const outermost = matched.filter(
+      (el) => !matched.some((other) => other !== el && other.contains(el))
+    );
+    return outermost.slice(-Math.max(1, maxTurns));
+  }
+  function analyzeLlmRecentTurns(doc, settings) {
+    const totalStartMs = performance.now();
+    const metadata = extractPageMetadata(doc);
+    const maxTurns = settings.readingMode === "detailed" ? 3 : 2;
+    const recentTurns = findLlmAssistantTurns(doc, maxTurns);
+    const combinedBlocks = [];
+    let totalProcessedNodes = 0;
+    let totalTraversalMs = 0;
+    for (const turnEl of recentTurns) {
+      const extraction = extractContentBlocks(doc, {
+        root: turnEl,
+        maxBlocks: 400,
+        skipAncestorPrune: true
+      });
+      totalProcessedNodes += extraction.processedNodes;
+      totalTraversalMs += extraction.domTraversalMs;
+      for (const block of extraction.blocks) {
+        block.inMainContent = true;
+        block.blockIndex = combinedBlocks.length;
+        combinedBlocks.push(block);
+      }
+    }
+    for (const block of combinedBlocks) {
+      block.totalBlocks = combinedBlocks.length;
+    }
+    const classStartMs = performance.now();
+    const categoryResult = detectPageCategory(metadata, combinedBlocks);
+    const classificationMs = Number((performance.now() - classStartMs).toFixed(2));
+    const segments = segmentContentBlocks(combinedBlocks);
+    const { highlights, scoringMs } = scoreAndSelectHighlights(
+      combinedBlocks,
+      segments,
+      metadata,
+      categoryResult,
+      settings
+    );
+    const usedHeapBytes = doc.defaultView?.performance?.memory?.usedJSHeapSize;
+    const usedHeapMB = typeof usedHeapBytes === "number" ? Number((usedHeapBytes / (1024 * 1024)).toFixed(2)) : null;
+    const initialProcessingMs = Number((performance.now() - totalStartMs).toFixed(2));
+    return {
+      metadata,
+      blocks: combinedBlocks,
+      categoryResult,
+      highlights,
+      metrics: {
+        initialProcessingMs,
+        domTraversalMs: Number(totalTraversalMs.toFixed(2)),
+        classificationMs,
+        scoringMs,
+        renderMs: 0,
+        processedNodes: totalProcessedNodes,
+        extractedBlocks: combinedBlocks.length,
+        candidateSentences: segments.length,
+        highlightedCount: highlights.length,
+        usedHeapMB,
+        lastUpdatedAt: Date.now()
+      }
+    };
+  }
+
   // src/engine/pipeline.ts
   function analyzeDocument(doc, settings, options = {}) {
+    if (!options.root && isLlmChatSite(doc)) {
+      return analyzeLlmRecentTurns(doc, settings);
+    }
     const totalStartMs = performance.now();
     const metadata = extractPageMetadata(doc);
     const extraction = extractContentBlocks(doc, options);
@@ -2012,6 +2266,7 @@
     supportingLight: "ath-supporting-light",
     supportingDark: "ath-supporting-dark"
   };
+  var MEDIA_SELECTOR = "img, picture, svg, video, canvas, iframe";
   function resolveDomRangeForHighlight(doc, item) {
     const runs = item.segment.block.runs;
     if (runs.length === 0) return null;
@@ -2046,6 +2301,56 @@
     } catch {
       return null;
     }
+  }
+  function rangeIntersectsMedia(range) {
+    const ancestor = range.commonAncestorContainer;
+    if (ancestor.nodeType !== 1) return false;
+    const mediaNodes = ancestor.querySelectorAll(MEDIA_SELECTOR);
+    for (let i = 0; i < mediaNodes.length; i++) {
+      try {
+        if (range.intersectsNode(mediaNodes[i])) {
+          return true;
+        }
+      } catch {
+      }
+    }
+    return false;
+  }
+  function resolveDomRangesForHighlight(doc, item) {
+    const single = resolveDomRangeForHighlight(doc, item);
+    if (!single) return [];
+    if (!rangeIntersectsMedia(single)) return [single];
+    const targetStart = item.highlightStartChar;
+    const targetEnd = item.highlightEndChar;
+    const nodeBounds = /* @__PURE__ */ new Map();
+    for (const run of item.segment.block.runs) {
+      if (!run.node.isConnected) continue;
+      if (run.textEnd <= targetStart || run.textStart >= targetEnd) continue;
+      const s = Math.max(0, run.startOffset + Math.max(0, targetStart - run.textStart));
+      const e = Math.min(
+        run.node.data.length,
+        run.startOffset + Math.min(run.textEnd - run.textStart, targetEnd - run.textStart)
+      );
+      if (e <= s) continue;
+      const prev = nodeBounds.get(run.node);
+      if (prev) {
+        prev.start = Math.min(prev.start, s);
+        prev.end = Math.max(prev.end, e);
+      } else {
+        nodeBounds.set(run.node, { start: s, end: e });
+      }
+    }
+    const subRanges = [];
+    for (const [textNode, bounds] of nodeBounds.entries()) {
+      try {
+        const r = doc.createRange();
+        r.setStart(textNode, bounds.start);
+        r.setEnd(textNode, bounds.end);
+        if (!r.collapsed) subRanges.push(r);
+      } catch {
+      }
+    }
+    return subRanges;
   }
   function rangesOverlap(a, b) {
     try {
@@ -2107,6 +2412,7 @@
     seenFingerprints = /* @__PURE__ */ new Set();
     rangeToId = /* @__PURE__ */ new WeakMap();
     fallbackMarks = [];
+    dynamicSheet = null;
     /**
      * Constructs a renderer bound to a single Document.
      * @param doc - Target Document
@@ -2115,11 +2421,25 @@
       this.doc = doc;
     }
     /**
-     * Injects or updates the dynamic `::highlight()` theme stylesheet in document head.
+     * Injects or updates the dynamic `::highlight()` theme stylesheet using `adoptedStyleSheets`
+     * (CSP-safe on strict sites like ChatGPT/Gemini) with `<style>` fallback for JSDOM/legacy DOMs.
      * @param settings - Active ExtensionSettings
      */
     syncTheme(settings) {
       const cssText = buildThemeStylesheet(settings);
+      if (typeof CSSStyleSheet === "function" && "adoptedStyleSheets" in this.doc && Array.isArray(this.doc.adoptedStyleSheets)) {
+        try {
+          if (!this.dynamicSheet) {
+            this.dynamicSheet = new CSSStyleSheet();
+            this.dynamicSheet.replaceSync(cssText);
+            this.doc.adoptedStyleSheets = [...this.doc.adoptedStyleSheets, this.dynamicSheet];
+          } else {
+            this.dynamicSheet.replaceSync(cssText);
+          }
+          return;
+        } catch {
+        }
+      }
       let styleEl = this.doc.getElementById(STYLE_ELEMENT_ID);
       if (!styleEl) {
         styleEl = this.doc.createElement("style");
@@ -2169,37 +2489,60 @@
       this.syncTheme(settings);
       const useNativeHighlight = supportsCssHighlightApi();
       let newlyApplied = 0;
-      const existingRanges = Array.from(this.activeItems.values()).map((i) => i.range);
+      const existingRanges = [];
+      for (const active of this.activeItems.values()) {
+        existingRanges.push(...active.ranges);
+      }
       for (const item of highlights) {
         const fp = computeFingerprint(item.highlightedText.toLowerCase());
         if (this.activeItems.has(item.id) || this.seenFingerprints.has(fp)) {
           continue;
         }
-        const range = resolveDomRangeForHighlight(this.doc, item);
-        if (!range) continue;
+        const ranges = resolveDomRangesForHighlight(this.doc, item);
+        if (ranges.length === 0) continue;
         let overlaps = false;
-        for (const existing of existingRanges) {
-          if (rangesOverlap(range, existing)) {
-            overlaps = true;
-            break;
+        for (const candidateRange of ranges) {
+          for (const existing of existingRanges) {
+            if (rangesOverlap(candidateRange, existing)) {
+              overlaps = true;
+              break;
+            }
           }
+          if (overlaps) break;
         }
         if (overlaps) continue;
         const registryName = item.tier === "primary" ? item.surfaceTheme === "dark" ? REGISTRY_NAMES.primaryDark : REGISTRY_NAMES.primaryLight : item.surfaceTheme === "dark" ? REGISTRY_NAMES.supportingDark : REGISTRY_NAMES.supportingLight;
         if (!useNativeHighlight) {
-          this.wrapRangeWithSafeMarks(range, item);
+          for (const r of ranges) {
+            this.wrapRangeWithSafeMarks(r, item);
+          }
         }
         const record = {
           id: item.id,
           fingerprint: fp,
           highlight: item,
-          range,
+          range: ranges[0],
+          ranges,
           registryName
         };
         this.activeItems.set(item.id, record);
         this.seenFingerprints.add(fp);
-        this.rangeToId.set(range, item.id);
-        existingRanges.push(range);
+        for (const r of ranges) {
+          this.rangeToId.set(r, item.id);
+          existingRanges.push(r);
+          if (this.dynamicSheet) {
+            const rootNode = r.startContainer.getRootNode?.();
+            if (rootNode && rootNode !== this.doc && "adoptedStyleSheets" in rootNode && Array.isArray(rootNode.adoptedStyleSheets) && !rootNode.adoptedStyleSheets.includes(this.dynamicSheet)) {
+              try {
+                rootNode.adoptedStyleSheets = [
+                  ...rootNode.adoptedStyleSheets,
+                  this.dynamicSheet
+                ];
+              } catch {
+              }
+            }
+          }
+        }
         newlyApplied += 1;
       }
       if (useNativeHighlight && newlyApplied > 0) {
@@ -2218,11 +2561,15 @@
         [REGISTRY_NAMES.supportingDark]: []
       };
       for (const [id, item] of this.activeItems.entries()) {
-        if (!item.range.startContainer.isConnected || item.range.collapsed) {
+        const validRanges = item.ranges.filter((r) => r.startContainer.isConnected && !r.collapsed);
+        if (validRanges.length === 0) {
           this.activeItems.delete(id);
           continue;
         }
-        buckets[item.registryName]?.push(item.range);
+        const bucket = buckets[item.registryName];
+        if (bucket) {
+          bucket.push(...validRanges);
+        }
       }
       for (const [name, ranges] of Object.entries(buckets)) {
         if (ranges.length === 0) {
@@ -2356,16 +2703,18 @@
         }
       }
       for (const item of this.activeItems.values()) {
-        if (!item.range.startContainer.isConnected) continue;
-        const bbox = item.range.getBoundingClientRect();
-        if (clientX < bbox.left - 2 || clientX > bbox.right + 2 || clientY < bbox.top - 2 || clientY > bbox.bottom + 2) {
-          continue;
-        }
-        const rects = item.range.getClientRects();
-        for (let i = 0; i < rects.length; i++) {
-          const r = rects[i];
-          if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
-            return item;
+        for (const range of item.ranges) {
+          if (!range.startContainer.isConnected) continue;
+          const bbox = range.getBoundingClientRect();
+          if (clientX < bbox.left - 2 || clientX > bbox.right + 2 || clientY < bbox.top - 2 || clientY > bbox.bottom + 2) {
+            continue;
+          }
+          const rects = range.getClientRects();
+          for (let i = 0; i < rects.length; i++) {
+            const r = rects[i];
+            if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+              return item;
+            }
           }
         }
       }
@@ -2843,7 +3192,8 @@
         });
         this.mutationObserver.observe(target, {
           childList: true,
-          subtree: true
+          subtree: true,
+          characterData: true
         });
       }
       this.win.addEventListener("popstate", this.onUrlEvent);
@@ -2889,6 +3239,14 @@
       }
       let queuedAny = false;
       for (const m of mutations) {
+        if (m.type === "characterData") {
+          const parentEl = m.target.parentElement;
+          if (parentEl && !parentEl.closest?.("#ath-extension-root, #ath-dynamic-theme-styles") && !IGNORED_MUTATION_TAGS.has(parentEl.tagName.toUpperCase()) && (parentEl.textContent?.trim().length ?? 0) >= 20) {
+            this.pendingElements.add(parentEl);
+            queuedAny = true;
+          }
+          continue;
+        }
         if (m.type !== "childList" || m.addedNodes.length === 0) continue;
         const targetEl = m.target;
         if (targetEl && targetEl.closest?.("#ath-extension-root, #ath-dynamic-theme-styles")) {
@@ -2896,6 +3254,13 @@
         }
         for (let i = 0; i < m.addedNodes.length; i++) {
           const node = m.addedNodes[i];
+          if (node.nodeType === 3) {
+            if (targetEl && targetEl.nodeType === 1 && !IGNORED_MUTATION_TAGS.has(targetEl.tagName.toUpperCase()) && (targetEl.textContent?.trim().length ?? 0) >= 20) {
+              this.pendingElements.add(targetEl);
+              queuedAny = true;
+            }
+            continue;
+          }
           if (node.nodeType !== 1) continue;
           const el = node;
           if (el.id === "ath-extension-root" || el.id === "ath-dynamic-theme-styles") continue;
@@ -2941,6 +3306,8 @@
     seenFingerprints = /* @__PURE__ */ new Set();
     lastAnalysis = null;
     manualCleared = false;
+    llmRefreshTimer = null;
+    llmStreamingRetries = 0;
     metrics = {
       initialProcessingMs: 0,
       domTraversalMs: 0,
@@ -3024,17 +3391,51 @@
     }
     /**
      * Queues newly added infinite-scroll or dynamic DOM subtrees into bounded idle frames.
+     * On conversational LLM sites, waits for streaming to settle and re-highlights only the
+     * latest 2-3 assistant turns from the bottom.
      * @param roots - Mutated root elements from MutationObserver
      */
     queueIncrementalBatch(roots) {
       const state = this.getSiteActivityState();
       if (!state.shouldHighlight) return;
+      if (isLlmChatSite(document)) {
+        this.scheduleLlmRefresh();
+        return;
+      }
+      if (!this.lastAnalysis || this.lastAnalysis.blocks.length === 0) {
+        this.scheduler.enqueue(() => {
+          void this.runFullAnalysis();
+        });
+        return;
+      }
       for (const root of roots) {
         if (!root.isConnected || this.processedElements.has(root)) continue;
         this.scheduler.enqueue(() => {
           this.processIncrementalSubtree(root);
         });
       }
+    }
+    /**
+     * Debounces LLM streaming mutations and refreshes highlights on the latest bottom turns
+     * once generation settles.
+     */
+    scheduleLlmRefresh(delayMs = 750) {
+      if (this.llmRefreshTimer !== null) {
+        window.clearTimeout(this.llmRefreshTimer);
+        this.llmRefreshTimer = null;
+      }
+      this.llmRefreshTimer = window.setTimeout(() => {
+        this.llmRefreshTimer = null;
+        const state = this.getSiteActivityState();
+        if (!state.shouldHighlight) return;
+        if (isLlmStreaming(document) && this.llmStreamingRetries < 20) {
+          this.llmStreamingRetries += 1;
+          this.scheduleLlmRefresh(650);
+          return;
+        }
+        this.llmStreamingRetries = 0;
+        void this.runFullAnalysis();
+      }, delayMs);
     }
     /**
      * Analyzes and highlights only newly injected elements without re-scanning the entire page.
@@ -3091,6 +3492,11 @@
      * Resets stale route state cleanly when an SPA client-side route change completes.
      */
     async handleSpaNavigation() {
+      if (this.llmRefreshTimer !== null) {
+        window.clearTimeout(this.llmRefreshTimer);
+        this.llmRefreshTimer = null;
+      }
+      this.llmStreamingRetries = 0;
       this.manualCleared = false;
       this.renderer.clearAll();
       this.lastAnalysis = null;
@@ -3229,6 +3635,10 @@
         });
       }
       window.addEventListener("pagehide", () => {
+        if (this.llmRefreshTimer !== null) {
+          window.clearTimeout(this.llmRefreshTimer);
+          this.llmRefreshTimer = null;
+        }
         this.scheduler.destroy();
         this.lifecycle.destroy();
         this.feedbackUi.destroy();
@@ -3250,6 +3660,10 @@
           return this.buildStatusSnapshot();
         case "ATH_CLEAR_HIGHLIGHTS":
           this.manualCleared = true;
+          if (this.llmRefreshTimer !== null) {
+            window.clearTimeout(this.llmRefreshTimer);
+            this.llmRefreshTimer = null;
+          }
           this.scheduler.clearPending();
           this.renderer.clearAll();
           this.metrics.highlightedCount = 0;

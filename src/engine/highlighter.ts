@@ -17,11 +17,14 @@ const REGISTRY_NAMES = {
   supportingDark: 'ath-supporting-dark'
 } as const;
 
+const MEDIA_SELECTOR = 'img, picture, svg, video, canvas, iframe';
+
 export interface AppliedHighlightItem {
   id: string;
   fingerprint: string;
   highlight: ScoredHighlight;
   range: Range;
+  ranges: Range[];
   registryName: string;
 }
 
@@ -76,6 +79,82 @@ export function resolveDomRangeForHighlight(
   } catch {
     return null;
   }
+}
+
+/**
+ * Checks whether a DOM Range spans across any replaced/media element (`img`, `svg`, etc.)
+ * which Chromium's CSS Custom Highlight API would otherwise paint over.
+ * @param range - Candidate DOM Range
+ * @returns True if any media element intersects the range
+ */
+function rangeIntersectsMedia(range: Range): boolean {
+  const ancestor = range.commonAncestorContainer;
+  if (ancestor.nodeType !== 1 /* Node.ELEMENT_NODE */) return false;
+  const mediaNodes = (ancestor as Element).querySelectorAll(MEDIA_SELECTOR);
+  for (let i = 0; i < mediaNodes.length; i++) {
+    try {
+      if (range.intersectsNode(mediaNodes[i])) {
+        return true;
+      }
+    } catch {
+      // Ignore detached or cross-document nodes.
+    }
+  }
+  return false;
+}
+
+/**
+ * Resolves one or more pure-text DOM Ranges for a highlight, splitting around any
+ * inline/block media elements (`<img>`, `<svg>`, `<video>`, etc.) so photos are never tinted.
+ * @param doc - Owning Document
+ * @param item - ScoredHighlight containing block TextRunSpans and character offsets
+ * @returns Non-empty array of valid DOM Ranges
+ */
+export function resolveDomRangesForHighlight(
+  doc: Document,
+  item: ScoredHighlight
+): Range[] {
+  const single = resolveDomRangeForHighlight(doc, item);
+  if (!single) return [];
+  if (!rangeIntersectsMedia(single)) return [single];
+
+  const targetStart = item.highlightStartChar;
+  const targetEnd = item.highlightEndChar;
+  const nodeBounds = new Map<Text, { start: number; end: number }>();
+
+  for (const run of item.segment.block.runs) {
+    if (!run.node.isConnected) continue;
+    if (run.textEnd <= targetStart || run.textStart >= targetEnd) continue;
+
+    const s = Math.max(0, run.startOffset + Math.max(0, targetStart - run.textStart));
+    const e = Math.min(
+      run.node.data.length,
+      run.startOffset + Math.min(run.textEnd - run.textStart, targetEnd - run.textStart)
+    );
+    if (e <= s) continue;
+
+    const prev = nodeBounds.get(run.node);
+    if (prev) {
+      prev.start = Math.min(prev.start, s);
+      prev.end = Math.max(prev.end, e);
+    } else {
+      nodeBounds.set(run.node, { start: s, end: e });
+    }
+  }
+
+  const subRanges: Range[] = [];
+  for (const [textNode, bounds] of nodeBounds.entries()) {
+    try {
+      const r = doc.createRange();
+      r.setStart(textNode, bounds.start);
+      r.setEnd(textNode, bounds.end);
+      if (!r.collapsed) subRanges.push(r);
+    } catch {
+      // Skip invalid text slice.
+    }
+  }
+
+  return subRanges;
 }
 
 /**
@@ -168,6 +247,7 @@ export class HighlightRenderer {
   private readonly seenFingerprints = new Set<string>();
   private readonly rangeToId = new WeakMap<AbstractRange, string>();
   private readonly fallbackMarks: HTMLElement[] = [];
+  private dynamicSheet: CSSStyleSheet | null = null;
 
   /**
    * Constructs a renderer bound to a single Document.
@@ -178,11 +258,32 @@ export class HighlightRenderer {
   }
 
   /**
-   * Injects or updates the dynamic `::highlight()` theme stylesheet in document head.
+   * Injects or updates the dynamic `::highlight()` theme stylesheet using `adoptedStyleSheets`
+   * (CSP-safe on strict sites like ChatGPT/Gemini) with `<style>` fallback for JSDOM/legacy DOMs.
    * @param settings - Active ExtensionSettings
    */
   public syncTheme(settings: ExtensionSettings): void {
     const cssText = buildThemeStylesheet(settings);
+
+    if (
+      typeof CSSStyleSheet === 'function' &&
+      'adoptedStyleSheets' in this.doc &&
+      Array.isArray(this.doc.adoptedStyleSheets)
+    ) {
+      try {
+        if (!this.dynamicSheet) {
+          this.dynamicSheet = new CSSStyleSheet();
+          this.dynamicSheet.replaceSync(cssText);
+          this.doc.adoptedStyleSheets = [...this.doc.adoptedStyleSheets, this.dynamicSheet];
+        } else {
+          this.dynamicSheet.replaceSync(cssText);
+        }
+        return;
+      } catch {
+        // Fall through to <style> element fallback if adoptedStyleSheets is restricted.
+      }
+    }
+
     let styleEl = this.doc.getElementById(STYLE_ELEMENT_ID) as HTMLStyleElement | null;
     if (!styleEl) {
       styleEl = this.doc.createElement('style');
@@ -243,7 +344,10 @@ export class HighlightRenderer {
     const useNativeHighlight = supportsCssHighlightApi();
     let newlyApplied = 0;
 
-    const existingRanges: Range[] = Array.from(this.activeItems.values()).map((i) => i.range);
+    const existingRanges: Range[] = [];
+    for (const active of this.activeItems.values()) {
+      existingRanges.push(...active.ranges);
+    }
 
     for (const item of highlights) {
       const fp = computeFingerprint(item.highlightedText.toLowerCase());
@@ -251,15 +355,18 @@ export class HighlightRenderer {
         continue;
       }
 
-      const range = resolveDomRangeForHighlight(this.doc, item);
-      if (!range) continue;
+      const ranges = resolveDomRangesForHighlight(this.doc, item);
+      if (ranges.length === 0) continue;
 
       let overlaps = false;
-      for (const existing of existingRanges) {
-        if (rangesOverlap(range, existing)) {
-          overlaps = true;
-          break;
+      for (const candidateRange of ranges) {
+        for (const existing of existingRanges) {
+          if (rangesOverlap(candidateRange, existing)) {
+            overlaps = true;
+            break;
+          }
         }
+        if (overlaps) break;
       }
       if (overlaps) continue;
 
@@ -273,21 +380,45 @@ export class HighlightRenderer {
             : REGISTRY_NAMES.supportingLight;
 
       if (!useNativeHighlight) {
-        this.wrapRangeWithSafeMarks(range, item);
+        for (const r of ranges) {
+          this.wrapRangeWithSafeMarks(r, item);
+        }
       }
 
       const record: AppliedHighlightItem = {
         id: item.id,
         fingerprint: fp,
         highlight: item,
-        range,
+        range: ranges[0],
+        ranges,
         registryName
       };
 
       this.activeItems.set(item.id, record);
       this.seenFingerprints.add(fp);
-      this.rangeToId.set(range, item.id);
-      existingRanges.push(range);
+      for (const r of ranges) {
+        this.rangeToId.set(r, item.id);
+        existingRanges.push(r);
+        if (this.dynamicSheet) {
+          const rootNode = r.startContainer.getRootNode?.();
+          if (
+            rootNode &&
+            rootNode !== this.doc &&
+            'adoptedStyleSheets' in rootNode &&
+            Array.isArray((rootNode as ShadowRoot).adoptedStyleSheets) &&
+            !(rootNode as ShadowRoot).adoptedStyleSheets.includes(this.dynamicSheet)
+          ) {
+            try {
+              (rootNode as ShadowRoot).adoptedStyleSheets = [
+                ...(rootNode as ShadowRoot).adoptedStyleSheets,
+                this.dynamicSheet
+              ];
+            } catch {
+              // Ignore closed/immutable shadow roots.
+            }
+          }
+        }
+      }
       newlyApplied += 1;
     }
 
@@ -310,11 +441,15 @@ export class HighlightRenderer {
     };
 
     for (const [id, item] of this.activeItems.entries()) {
-      if (!item.range.startContainer.isConnected || item.range.collapsed) {
+      const validRanges = item.ranges.filter((r) => r.startContainer.isConnected && !r.collapsed);
+      if (validRanges.length === 0) {
         this.activeItems.delete(id);
         continue;
       }
-      buckets[item.registryName]?.push(item.range);
+      const bucket = buckets[item.registryName];
+      if (bucket) {
+        bucket.push(...validRanges);
+      }
     }
 
     for (const [name, ranges] of Object.entries(buckets)) {
@@ -466,22 +601,24 @@ export class HighlightRenderer {
     }
 
     for (const item of this.activeItems.values()) {
-      if (!item.range.startContainer.isConnected) continue;
-      const bbox = item.range.getBoundingClientRect();
-      if (
-        clientX < bbox.left - 2 ||
-        clientX > bbox.right + 2 ||
-        clientY < bbox.top - 2 ||
-        clientY > bbox.bottom + 2
-      ) {
-        continue;
-      }
+      for (const range of item.ranges) {
+        if (!range.startContainer.isConnected) continue;
+        const bbox = range.getBoundingClientRect();
+        if (
+          clientX < bbox.left - 2 ||
+          clientX > bbox.right + 2 ||
+          clientY < bbox.top - 2 ||
+          clientY > bbox.bottom + 2
+        ) {
+          continue;
+        }
 
-      const rects = item.range.getClientRects();
-      for (let i = 0; i < rects.length; i++) {
-        const r = rects[i];
-        if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
-          return item;
+        const rects = range.getClientRects();
+        for (let i = 0; i < rects.length; i++) {
+          const r = rects[i];
+          if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+            return item;
+          }
         }
       }
     }

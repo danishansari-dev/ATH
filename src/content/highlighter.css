@@ -1,8 +1,35 @@
 /**
- * Base content stylesheet for ATH fallback <mark> highlights.
- * Dynamic ::highlight(...) rules are injected into <head> via HighlightRenderer.syncTheme()
- * so users can change color and intensity instantaneously without page reloads.
+ * Base content stylesheet for ATH highlights (injected by MV3 manifest, bypassing page CSP).
+ * Provides default ::highlight(...) rules so highlights always render even on strict-CSP sites
+ * like ChatGPT, Gemini, Claude, and Google Search. Dynamic color/intensity updates are applied
+ * via CSSStyleSheet / adoptedStyleSheets in HighlightRenderer.syncTheme().
  */
+
+::highlight(ath-primary-light) {
+  background-color: rgba(250, 204, 21, 0.34);
+  text-decoration: underline;
+  text-decoration-color: rgba(217, 119, 6, 0.58);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+::highlight(ath-supporting-light) {
+  background-color: rgba(253, 224, 71, 0.21);
+}
+
+::highlight(ath-primary-dark) {
+  background-color: rgba(245, 158, 11, 0.29);
+  color: #f8fafc;
+  text-decoration: underline;
+  text-decoration-color: rgba(217, 119, 6, 0.58);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+::highlight(ath-supporting-dark) {
+  background-color: rgba(217, 119, 6, 0.18);
+  color: #f8fafc;
+}
 
 mark.ath-highlight-mark {
   background-color: rgba(250, 204, 21, 0.3);

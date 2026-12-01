@@ -96,3 +96,65 @@ test('extractContentBlocks prunes navigation/hidden/boilerplate and maps inline 
     .join('');
   assert.equal(reconstructed.replace(/\s+/g, ' ').trim(), targetBlock.text.replace(/\s+/g, ' ').trim());
 });
+
+test('extractContentBlocks prunes Wikipedia-style TOC, appearance radio panels, menus, and pruned ancestors', () => {
+  const dom = new JSDOM(
+    `<!doctype html>
+    <html>
+      <head><title>Person — Wikipedia</title></head>
+      <body>
+        <div class="vector-page-toolbar" role="tablist">
+          <div class="vector-menu"><ul><li><a href="#article">Article</a></li><li><a href="#talk">Talk</a></li></ul></div>
+        </div>
+        <div id="vector-toc" class="vector-toc">
+          <div>Contents hide Early life and education Business career</div>
+        </div>
+        <div id="vector-appearance" class="vector-appearance">
+          <div class="cdx-radio"><input type="radio" name="size" /><span>Small Standard Large</span></div>
+        </div>
+        <main id="mw-content-text">
+          <p id="main-p">Born in 1971, the industrialist founded two major technology companies that reached $849.7 billion in valuation by 2026.</p>
+        </main>
+        <nav id="site-nav">
+          <p id="nav-p">Navigation link paragraph inside nav that should never be extracted incrementally.</p>
+        </nav>
+      </body>
+    </html>`,
+    { url: 'https://en.wikipedia.org/wiki/Example' }
+  );
+  const doc = dom.window.document;
+  const full = extractContentBlocks(doc);
+  const allText = full.blocks.map((b) => b.text).join('\n');
+
+  assert.ok(allText.includes('reached $849.7 billion in valuation'), 'Main article paragraph must be extracted');
+  assert.equal(allText.includes('Early life and education'), false, 'TOC must be pruned');
+  assert.equal(allText.includes('Small Standard Large'), false, 'Appearance panel must be pruned');
+  assert.equal(allText.includes('Article'), false, 'Toolbar tablist/menu must be pruned');
+
+  const navP = doc.getElementById('nav-p')!;
+  const incrementalInNav = extractContentBlocks(doc, { root: navP });
+  assert.equal(incrementalInNav.blocks.length, 0, 'Incremental extraction inside <nav> must be pruned');
+});
+
+test('extractContentBlocks does not prune layout wrappers enclosing <main> or API reference sections', () => {
+  const dom = new JSDOM(
+    `<!doctype html>
+    <html>
+      <body class="modal-open">
+        <div class="page-wrapper with-sidebar">
+          <aside class="sidebar"><p>Sidebar links that should be pruned away.</p></aside>
+          <main>
+            <section class="api-reference">
+              <p>The REST API supports 1,000 requests per minute with OAuth 2.0 bearer tokens.</p>
+            </section>
+          </main>
+        </div>
+      </body>
+    </html>`,
+    { url: 'https://docs.example.com/api-reference' }
+  );
+  const res = extractContentBlocks(dom.window.document);
+  const allText = res.blocks.map((b) => b.text).join('\n');
+  assert.ok(allText.includes('1,000 requests per minute'), 'API reference inside with-sidebar wrapper must be extracted');
+  assert.equal(allText.includes('Sidebar links'), false, 'Actual sidebar <aside> must still be pruned');
+});

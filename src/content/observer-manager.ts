@@ -80,7 +80,8 @@ export class PageLifecycleManager {
       });
       this.mutationObserver.observe(target, {
         childList: true,
-        subtree: true
+        subtree: true,
+        characterData: true
       });
     }
 
@@ -133,6 +134,20 @@ export class PageLifecycleManager {
 
     let queuedAny = false;
     for (const m of mutations) {
+      if (m.type === 'characterData') {
+        const parentEl = m.target.parentElement;
+        if (
+          parentEl &&
+          !parentEl.closest?.('#ath-extension-root, #ath-dynamic-theme-styles') &&
+          !IGNORED_MUTATION_TAGS.has(parentEl.tagName.toUpperCase()) &&
+          (parentEl.textContent?.trim().length ?? 0) >= 20
+        ) {
+          this.pendingElements.add(parentEl);
+          queuedAny = true;
+        }
+        continue;
+      }
+
       if (m.type !== 'childList' || m.addedNodes.length === 0) continue;
 
       const targetEl = m.target as Element | null;
@@ -142,6 +157,18 @@ export class PageLifecycleManager {
 
       for (let i = 0; i < m.addedNodes.length; i++) {
         const node = m.addedNodes[i];
+        if (node.nodeType === 3 /* Node.TEXT_NODE */) {
+          if (
+            targetEl &&
+            targetEl.nodeType === 1 &&
+            !IGNORED_MUTATION_TAGS.has(targetEl.tagName.toUpperCase()) &&
+            (targetEl.textContent?.trim().length ?? 0) >= 20
+          ) {
+            this.pendingElements.add(targetEl);
+            queuedAny = true;
+          }
+          continue;
+        }
         if (node.nodeType !== 1 /* Node.ELEMENT_NODE */) continue;
         const el = node as Element;
         if (el.id === 'ath-extension-root' || el.id === 'ath-dynamic-theme-styles') continue;

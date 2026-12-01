@@ -8,7 +8,8 @@ import { JSDOM } from 'jsdom';
 import { analyzeDocument } from '../../src/engine/pipeline.ts';
 import {
   HighlightRenderer,
-  resolveDomRangeForHighlight
+  resolveDomRangeForHighlight,
+  resolveDomRangesForHighlight
 } from '../../src/engine/highlighter.ts';
 import { DEFAULT_SETTINGS } from '../../src/shared/constants.ts';
 
@@ -123,4 +124,26 @@ test('HighlightRenderer fallback <mark> mode preserves links, textContent, and r
   renderer.clearAll();
   assert.equal(doc.querySelectorAll('mark.ath-highlight-mark').length, 0);
   assert.equal(doc.body.textContent, originalText);
+});
+
+test('resolveDomRangesForHighlight splits ranges around inline images so photos are never highlighted', () => {
+  const dom = new JSDOM(
+    `<!doctype html><html><head><title>Profile</title></head><body><main><article>
+      <h1>Profile</h1>
+      <p id="img-p">
+        The founder <img id="portrait" src="portrait.jpg" alt="Portrait" /> announced a 42% increase in annual rocket launches by 2026.
+      </p>
+    </article></main></body></html>`,
+    { url: 'https://news.example.com/profile' }
+  );
+  const doc = dom.window.document;
+  const res = analyzeDocument(doc, DEFAULT_SETTINGS);
+  assert.ok(res.highlights.length >= 1);
+
+  const imgEl = doc.getElementById('portrait')!;
+  const ranges = resolveDomRangesForHighlight(doc, res.highlights[0]);
+  assert.ok(ranges.length >= 2, 'Should split into text-only ranges around <img>');
+  for (const r of ranges) {
+    assert.equal(r.intersectsNode(imgEl), false, 'No highlight range may intersect <img>');
+  }
 });
