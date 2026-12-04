@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CSS Custom Highlight API vs. &lt;mark&gt; Tags: Zero-Mutation Highlighting</title>
+    <meta
+      name="description"
+      content="Why traditional Chrome text highlighters break React and Vue layouts with &lt;mark&gt; injections, and how GlintRead uses CSS.highlights for zero DOM mutations."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="canonical" href="https://glintread.vercel.app/blog/css-custom-highlight-api-vs-mark-tags" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon32.png" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="CSS Custom Highlight API vs. &lt;mark&gt; Tags: Zero-Mutation Highlighting" />
+    <meta
+      property="og:description"
+      content="How W3C CSS.highlights paints highlights in the browser render phase with 0 DOM mutations."
+    />
+    <meta property="og:url" content="https://glintread.vercel.app/blog/css-custom-highlight-api-vs-mark-tags" />
+    <meta property="og:image" content="https://glintread.vercel.app/assets/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": "CSS Custom Highlight API vs. mark Tags: Zero-Mutation Highlighting",
+        "datePublished": "2026-12-04",
+        "dateModified": "2026-12-04",
+        "author": { "@type": "Person", "name": "Danish Ansari" },
+        "publisher": { "@type": "Organization", "name": "GlintRead" },
+        "mainEntityOfPage": "https://glintread.vercel.app/blog/css-custom-highlight-api-vs-mark-tags",
+        "image": "https://glintread.vercel.app/assets/og-image.png"
+      }
+    </script>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-F36BMY875N"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-F36BMY875N');
+    </script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a href="/" class="brand"><img src="/assets/icon32.png" alt="GlintRead" width="32" height="32" /><span>GlintRead</span></a>
+        <nav class="nav-links">
+          <a href="/">Home</a>
+          <a href="/blog">Blog</a>
+          <a href="/privacy">Privacy</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="section">
+      <article class="container legal-doc">
+        <div class="badge">Web Engineering &bull; Dec 4, 2026</div>
+        <h1>CSS Custom Highlight API vs. <code>&lt;mark&gt;</code> Tags: Zero-Mutation Highlighting</h1>
+        <p class="lead">
+          If you have ever used a web highlighter that broke a dropdown, scrambled a React app, or triggered infinite
+          MutationObserver loops, injected <code>&lt;mark&gt;</code> elements were the culprit.
+        </p>
+
+        <h2>The Problem with DOM-Mutating Highlighters</h2>
+        <p>
+          Classic highlighters split text nodes and wrap matches in <code>&lt;mark&gt;</code> or <code>&lt;span&gt;</code>
+          elements. On modern single-page applications (SPAs), mutating text nodes under framework-owned containers
+          desynchronizes virtual DOM references, breaks CSS <code>:nth-child</code> selectors, and triggers costly
+          reflows.
+        </p>
+
+        <h2>How <code>CSS.highlights</code> Solves It</h2>
+        <p>
+          The W3C CSS Custom Highlight API lets extensions register standard DOM <code>Range</code> objects into
+          named highlight buckets via <code>CSS.highlights.set(...)</code> and style them with <code>::highlight()</code>.
+          The browser paints the highlight background during rendering—with <strong>zero DOM node insertions</strong>.
+        </p>
+
+        <h2>Luminance-Aware Light &amp; Dark Routing</h2>
+        <p>
+          <a href="/">GlintRead</a> takes this a step further by inspecting the local background luminance behind each
+          paragraph and routing ranges to contrast-safe light or dark highlight buckets automatically. Even on mixed
+          dark/light cards, highlighted text stays crisp and readable.
+        </p>
+
+        <div class="cta-box blog-cta">
+          <h2>Experience Zero-Mutation Highlighting</h2>
+          <p>Explore GlintRead's open-source Manifest V3 implementation.</p>
+          <a href="/#install" class="btn btn-primary">Explore GlintRead</a>
+        </div>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand"><img src="/assets/icon32.png" alt="GlintRead" width="24" height="24" /><span>GlintRead</span></div>
+        <div class="footer-links"><a href="/blog">All Articles</a><a href="/privacy">Privacy Policy</a></div>
+      </div>
+    </footer>
+  </body>
+</html>
