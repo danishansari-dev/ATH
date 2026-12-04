@@ -134,6 +134,27 @@ function parseBackgroundLuminance(cssColor: string): number | null {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+const INLINE_SKIP_VISIBILITY_TAGS = new Set([
+  'SPAN',
+  'A',
+  'STRONG',
+  'EM',
+  'B',
+  'I',
+  'U',
+  'S',
+  'CODE',
+  'SMALL',
+  'ABBR',
+  'TIME',
+  'SUP',
+  'SUB',
+  'FONT',
+  'MARK',
+  'BR',
+  'WBR'
+]);
+
 /**
  * Checks if an element is visibly rendered while avoiding unnecessary style recalculations.
  * @param el - Element to check
@@ -153,6 +174,11 @@ function isElementVisible(el: Element, doc: Document): boolean {
     ) {
       return false;
     }
+  }
+
+  // Avoid expensive checkVisibility/getComputedStyle calls on pure inline formatting tags.
+  if (INLINE_SKIP_VISIBILITY_TAGS.has(el.tagName.toUpperCase())) {
+    return true;
   }
 
   // Native checkVisibility (Chrome 105+) is faster than raw getComputedStyle where supported.
@@ -521,16 +547,25 @@ function isLeafTextContainer(el: Element): boolean {
     return false;
   }
 
-  for (let i = 0; i < el.children.length; i++) {
+  if (!el.firstChild) {
+    return false;
+  }
+
+  const childCount = el.children.length;
+  for (let i = 0; i < childCount; i++) {
     const childTag = el.children[i].tagName.toUpperCase();
     if (BLOCK_CONTAINER_TAGS.has(childTag) || NON_LEAF_CHILD_TAGS.has(childTag)) {
       return false;
     }
   }
 
-  // Avoid treating form-control or radio/checkbox option wrappers as prose leaf containers.
-  // Allow inline <button> (e.g., citation pills in AI Search / ChatGPT) since collectBlockTextRuns skips button text.
+  if ((el.textContent?.trim().length ?? 0) < 18) {
+    return false;
+  }
+
+  // Avoid running querySelector when there are no child elements at all.
   if (
+    childCount > 0 &&
     el.querySelector(
       'input, select, textarea, [role="radio"], [role="checkbox"], [role="menuitem"], [role="tab"]'
     )
@@ -538,7 +573,7 @@ function isLeafTextContainer(el: Element): boolean {
     return false;
   }
 
-  return (el.textContent?.trim().length ?? 0) >= 18;
+  return true;
 }
 
 /**
@@ -817,13 +852,6 @@ export function extractContentBlocks(
     if (text.length < 18 && !isStructuredShort) continue;
     if (linkDensity > 0.72 && text.length < 160 && role !== 'productCard') continue;
 
-    // Combine <dl> term + definition cues or detect fold visibility safely.
-    let isAboveFold = false;
-    if (typeof el.getBoundingClientRect === 'function' && win) {
-      const rect = el.getBoundingClientRect();
-      isAboveFold = rect.height > 0 && rect.top >= -40 && rect.top <= viewportHeight * 1.15;
-    }
-
     const blockIndex = rawBlocks.length;
     const fingerprint = computeFingerprint(`${tag}|${text.slice(0, 120)}`);
 
@@ -838,13 +866,21 @@ export function extractContentBlocks(
       headingLevel: activeHeadingLevel,
       inMainContent: false,
       linkDensity,
-      isAboveFold,
+      isAboveFold: false,
       surfaceTheme: resolveSurfaceTheme(el, doc, surfaceCache),
       semanticHints: hints,
       blockIndex,
       totalBlocks: 0,
       fingerprint
     });
+  }
+
+  // Batch layout reads (getBoundingClientRect) together in one pass after style reads.
+  if (win && rawBlocks.length > 0 && typeof rawBlocks[0].element.getBoundingClientRect === 'function') {
+    for (const block of rawBlocks) {
+      const rect = block.element.getBoundingClientRect();
+      block.isAboveFold = rect.height > 0 && rect.top >= -40 && rect.top <= viewportHeight * 1.15;
+    }
   }
 
   const mainContainers = detectMainContainers(rawBlocks, doc);
