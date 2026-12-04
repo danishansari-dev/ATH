@@ -161,6 +161,98 @@
       </div>
     </header>
 
+    <!-- Pinned Chrome-Toolbar-Style Extension Dock (appears on scroll) -->
+    <div class="pinned-ext-dock" id="pinned-ext-dock" aria-label="Pinned GlintRead extension toolbar control">
+      <button
+        type="button"
+        class="pinned-ext-btn"
+        id="pinned-ext-btn"
+        aria-expanded="false"
+        aria-controls="pinned-ext-popover"
+        title="Open GlintRead Extension Popup"
+      >
+        <img src="/assets/icon32.png" alt="GlintRead" width="22" height="22" />
+        <span class="pinned-ext-label">GlintRead</span>
+        <span class="pinned-ext-badge" data-glint-count>11</span>
+      </button>
+
+      <div class="pinned-ext-popover" id="pinned-ext-popover" role="dialog" aria-label="GlintRead Floating Popup">
+        <div class="ext-popup">
+          <div class="ext-header">
+            <div class="ext-brand">
+              <img src="/assets/icon32.png" alt="GlintRead" width="28" height="28" />
+              <div>
+                <div class="ext-title">GlintRead</div>
+                <div class="ext-sub">glintread.vercel.app &bull; Active</div>
+              </div>
+            </div>
+            <label class="ext-switch" title="Toggle highlights across this page">
+              <input type="checkbox" data-glint-toggle checked />
+              <span class="ext-slider"></span>
+            </label>
+          </div>
+
+          <div class="ext-status-card" aria-live="polite">
+            <div class="ext-stat-box">
+              <span class="ext-stat-label">Page Category</span>
+              <strong class="ext-stat-value">Product / Docs</strong>
+              <span class="ext-stat-meta">Interactive Landing</span>
+            </div>
+            <div class="ext-stat-box ext-stat-count">
+              <span class="ext-stat-label">Highlights</span>
+              <strong class="ext-stat-number" data-glint-count>0</strong>
+              <span class="ext-stat-meta" data-glint-perf>38 ms &bull; 0 DOM edits</span>
+            </div>
+          </div>
+
+          <div class="ext-control-group">
+            <span class="ext-group-label">Reading Mode</span>
+            <div class="ext-segmented" role="radiogroup" aria-label="Reading Mode">
+              <button type="button" class="ext-seg-btn" data-mode="minimal">
+                <span>Minimal</span>
+                <small>Core only</small>
+              </button>
+              <button type="button" class="ext-seg-btn active" data-mode="balanced">
+                <span>Balanced</span>
+                <small>Key + proof</small>
+              </button>
+              <button type="button" class="ext-seg-btn" data-mode="detailed">
+                <span>Detailed</span>
+                <small>Full context</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="ext-control-row">
+            <div class="ext-control-group ext-flex-1">
+              <span class="ext-group-label">Intensity</span>
+              <div class="ext-pill-row" role="radiogroup" aria-label="Highlight Intensity">
+                <button type="button" class="ext-pill-btn" data-intensity="subtle">Subtle</button>
+                <button type="button" class="ext-pill-btn active" data-intensity="standard">Standard</button>
+                <button type="button" class="ext-pill-btn" data-intensity="vivid">Vivid</button>
+              </div>
+            </div>
+
+            <div class="ext-control-group">
+              <span class="ext-group-label">Color</span>
+              <div class="ext-swatch-row" role="radiogroup" aria-label="Highlight Color">
+                <button type="button" class="ext-swatch active" data-theme="amber" style="--sw: #f59e0b" title="Amber" aria-label="Amber"></button>
+                <button type="button" class="ext-swatch" data-theme="mint" style="--sw: #10b981" title="Mint" aria-label="Mint"></button>
+                <button type="button" class="ext-swatch" data-theme="sky" style="--sw: #38bdf8" title="Sky" aria-label="Sky"></button>
+                <button type="button" class="ext-swatch" data-theme="rose" style="--sw: #fb7185" title="Rose" aria-label="Rose"></button>
+                <button type="button" class="ext-swatch" data-theme="violet" style="--sw: #a78bfa" title="Violet" aria-label="Violet"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ext-actions-grid">
+            <button type="button" class="ext-action-btn primary" data-glint-reanalyze>Re-analyze Page</button>
+            <button type="button" class="ext-action-btn" data-glint-clear>Remove Highlights</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <main>
       <!-- Hero -->
       <section class="hero">
@@ -215,7 +307,7 @@
                   </div>
                 </div>
                 <label class="ext-switch" title="Toggle highlights across this page">
-                  <input type="checkbox" id="popup-toggle" checked />
+                  <input type="checkbox" id="popup-toggle" data-glint-toggle checked />
                   <span class="ext-slider"></span>
                 </label>
               </div>
@@ -228,8 +320,8 @@
                 </div>
                 <div class="ext-stat-box ext-stat-count">
                   <span class="ext-stat-label">Highlights</span>
-                  <strong class="ext-stat-number" id="popup-count">0</strong>
-                  <span class="ext-stat-meta" id="popup-perf">38 ms &bull; 0 DOM edits</span>
+                  <strong class="ext-stat-number" id="popup-count" data-glint-count>0</strong>
+                  <span class="ext-stat-meta" id="popup-perf" data-glint-perf>38 ms &bull; 0 DOM edits</span>
                 </div>
               </div>
 
@@ -280,8 +372,8 @@
               </div>
 
               <div class="ext-actions-grid">
-                <button type="button" class="ext-action-btn primary" id="popup-reanalyze">Re-analyze Page</button>
-                <button type="button" class="ext-action-btn" id="popup-clear">Remove Highlights</button>
+                <button type="button" class="ext-action-btn primary" id="popup-reanalyze" data-glint-reanalyze>Re-analyze Page</button>
+                <button type="button" class="ext-action-btn" id="popup-clear" data-glint-clear>Remove Highlights</button>
               </div>
             </div>
           </aside>
