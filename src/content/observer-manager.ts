@@ -51,8 +51,18 @@ export class PageLifecycleManager {
 
     this.flushIncremental = createDebounced(() => {
       if (this.pendingElements.size === 0) return;
-      const batch = Array.from(this.pendingElements);
+      const rawBatch = Array.from(this.pendingElements);
       this.pendingElements.clear();
+      // Drop nested elements whose ancestor is already in this batch to avoid duplicate subtree walks.
+      const batchSet = new Set(rawBatch);
+      const batch = rawBatch.filter((el) => {
+        let cur = el.parentElement;
+        while (cur) {
+          if (batchSet.has(cur)) return false;
+          cur = cur.parentElement;
+        }
+        return true;
+      });
       this.handlers.onIncrementalNodes(batch);
     }, 300);
 
@@ -88,6 +98,33 @@ export class PageLifecycleManager {
     this.win.addEventListener('popstate', this.onUrlEvent);
     this.win.addEventListener('hashchange', this.onUrlEvent);
     this.win.navigation?.addEventListener('navigatesuccess', this.onNavigationApiEvent);
+  }
+
+  /**
+   * Temporarily pauses DOM mutation observation (e.g. when extension is disabled or site is paused)
+   * without tearing down SPA navigation listeners.
+   */
+  public pauseObserver(): void {
+    this.flushIncremental.cancel();
+    this.pendingElements.clear();
+    if (this.mutationObserver) {
+      this.mutationObserver.disconnect();
+    }
+  }
+
+  /**
+   * Resumes DOM mutation observation after being paused.
+   */
+  public resumeObserver(): void {
+    if (!this.started || !this.mutationObserver) return;
+    const target = this.doc.body ?? this.doc.documentElement;
+    if (target) {
+      this.mutationObserver.observe(target, {
+        childList: true,
+        subtree: true,
+        characterData: true
+      });
+    }
   }
 
   /**
@@ -138,9 +175,9 @@ export class PageLifecycleManager {
         const parentEl = m.target.parentElement;
         if (
           parentEl &&
-          !parentEl.closest?.('#ath-extension-root, #ath-dynamic-theme-styles') &&
           !IGNORED_MUTATION_TAGS.has(parentEl.tagName.toUpperCase()) &&
-          (parentEl.textContent?.trim().length ?? 0) >= 20
+          (m.target as Text).data.trim().length >= 20 &&
+          !parentEl.closest?.('#ath-extension-root, #ath-dynamic-theme-styles')
         ) {
           this.pendingElements.add(parentEl);
           queuedAny = true;
@@ -151,7 +188,12 @@ export class PageLifecycleManager {
       if (m.type !== 'childList' || m.addedNodes.length === 0) continue;
 
       const targetEl = m.target as Element | null;
-      if (targetEl && targetEl.closest?.('#ath-extension-root, #ath-dynamic-theme-styles')) {
+      if (
+        targetEl &&
+        (targetEl.id === 'ath-extension-root' ||
+          targetEl.id === 'ath-dynamic-theme-styles' ||
+          targetEl.closest?.('#ath-extension-root, #ath-dynamic-theme-styles'))
+      ) {
         continue;
       }
 
@@ -162,7 +204,7 @@ export class PageLifecycleManager {
             targetEl &&
             targetEl.nodeType === 1 &&
             !IGNORED_MUTATION_TAGS.has(targetEl.tagName.toUpperCase()) &&
-            (targetEl.textContent?.trim().length ?? 0) >= 20
+            (node as Text).data.trim().length >= 20
           ) {
             this.pendingElements.add(targetEl);
             queuedAny = true;
@@ -174,8 +216,15 @@ export class PageLifecycleManager {
         if (el.id === 'ath-extension-root' || el.id === 'ath-dynamic-theme-styles') continue;
         if (IGNORED_MUTATION_TAGS.has(el.tagName.toUpperCase())) continue;
 
-        // Avoid queueing empty wrappers or tiny icon badges.
-        if ((el.textContent?.trim().length ?? 0) < 20) continue;
+        // Fast O(1) emptiness check without walking large subtrees via textContent.
+        if (!el.firstChild) continue;
+        if (
+          el.firstChild === el.lastChild &&
+          el.firstChild.nodeType === 3 &&
+          (el.firstChild as Text).data.trim().length < 20
+        ) {
+          continue;
+        }
 
         this.pendingElements.add(el);
         queuedAny = true;
