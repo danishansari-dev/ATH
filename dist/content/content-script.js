@@ -293,6 +293,26 @@
     const b = Number(match[3]) / 255;
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
+  var INLINE_SKIP_VISIBILITY_TAGS = /* @__PURE__ */ new Set([
+    "SPAN",
+    "A",
+    "STRONG",
+    "EM",
+    "B",
+    "I",
+    "U",
+    "S",
+    "CODE",
+    "SMALL",
+    "ABBR",
+    "TIME",
+    "SUP",
+    "SUB",
+    "FONT",
+    "MARK",
+    "BR",
+    "WBR"
+  ]);
   function isElementVisible(el, doc) {
     if (el.hasAttribute("hidden") || el.hasAttribute("inert")) return false;
     if (el.getAttribute("aria-hidden") === "true") return false;
@@ -301,6 +321,9 @@
       if (htmlEl.style.display === "none" || htmlEl.style.visibility === "hidden" || htmlEl.style.opacity === "0") {
         return false;
       }
+    }
+    if (INLINE_SKIP_VISIBILITY_TAGS.has(el.tagName.toUpperCase())) {
+      return true;
     }
     const maybeCheck = el.checkVisibility;
     if (typeof maybeCheck === "function") {
@@ -565,18 +588,25 @@
     if (tag !== "DIV" && tag !== "SECTION" && tag !== "ARTICLE" && tag !== "DD" && tag !== "ASIDE") {
       return false;
     }
-    for (let i = 0; i < el.children.length; i++) {
+    if (!el.firstChild) {
+      return false;
+    }
+    const childCount = el.children.length;
+    for (let i = 0; i < childCount; i++) {
       const childTag = el.children[i].tagName.toUpperCase();
       if (BLOCK_CONTAINER_TAGS.has(childTag) || NON_LEAF_CHILD_TAGS.has(childTag)) {
         return false;
       }
     }
-    if (el.querySelector(
+    if ((el.textContent?.trim().length ?? 0) < 18) {
+      return false;
+    }
+    if (childCount > 0 && el.querySelector(
       'input, select, textarea, [role="radio"], [role="checkbox"], [role="menuitem"], [role="tab"]'
     )) {
       return false;
     }
-    return (el.textContent?.trim().length ?? 0) >= 18;
+    return true;
   }
   function inferBlockRole(el) {
     const tag = el.tagName.toUpperCase();
@@ -771,11 +801,6 @@
       const isStructuredShort = role === "productCard" || role === "definition" || role === "tableRow" || role === "callout" || /[$€£%]|\d{4}|\b(salary|price|deadline|warning|rating)\b/i.test(text);
       if (text.length < 18 && !isStructuredShort) continue;
       if (linkDensity > 0.72 && text.length < 160 && role !== "productCard") continue;
-      let isAboveFold = false;
-      if (typeof el.getBoundingClientRect === "function" && win) {
-        const rect = el.getBoundingClientRect();
-        isAboveFold = rect.height > 0 && rect.top >= -40 && rect.top <= viewportHeight * 1.15;
-      }
       const blockIndex = rawBlocks.length;
       const fingerprint = computeFingerprint(`${tag}|${text.slice(0, 120)}`);
       rawBlocks.push({
@@ -789,13 +814,19 @@
         headingLevel: activeHeadingLevel,
         inMainContent: false,
         linkDensity,
-        isAboveFold,
+        isAboveFold: false,
         surfaceTheme: resolveSurfaceTheme(el, doc, surfaceCache),
         semanticHints: hints,
         blockIndex,
         totalBlocks: 0,
         fingerprint
       });
+    }
+    if (win && rawBlocks.length > 0 && typeof rawBlocks[0].element.getBoundingClientRect === "function") {
+      for (const block of rawBlocks) {
+        const rect = block.element.getBoundingClientRect();
+        block.isAboveFold = rect.height > 0 && rect.top >= -40 && rect.top <= viewportHeight * 1.15;
+      }
     }
     const mainContainers = detectMainContainers(rawBlocks, doc);
     const totalBlocks = rawBlocks.length;
@@ -2413,6 +2444,7 @@
     rangeToId = /* @__PURE__ */ new WeakMap();
     fallbackMarks = [];
     dynamicSheet = null;
+    lastThemeKey = null;
     /**
      * Constructs a renderer bound to a single Document.
      * @param doc - Target Document
@@ -2426,6 +2458,11 @@
      * @param settings - Active ExtensionSettings
      */
     syncTheme(settings) {
+      const themeKey = `${settings.color}:${settings.intensity}`;
+      if (this.lastThemeKey === themeKey && (this.dynamicSheet || this.doc.getElementById(STYLE_ELEMENT_ID))) {
+        return;
+      }
+      this.lastThemeKey = themeKey;
       const cssText = buildThemeStylesheet(settings);
       if (typeof CSSStyleSheet === "function" && "adoptedStyleSheets" in this.doc && Array.isArray(this.doc.adoptedStyleSheets)) {
         try {
@@ -2699,6 +2736,7 @@
               }
             }
           }
+          return null;
         } catch {
         }
       }
@@ -2968,9 +3006,9 @@
       this.toastEl = toast;
     }
     onMouseMove = (event) => {
-      if (!this.enabled || this.pointerOverPill) return;
+      if (!this.enabled || this.pointerOverPill || this.renderer.getCount() === 0) return;
       const now = performance.now();
-      if (now - this.lastMoveCheck < 95) return;
+      if (now - this.lastMoveCheck < 120) return;
       this.lastMoveCheck = now;
       if (this.hoverTimer) {
         clearTimeout(this.hoverTimer);
@@ -3168,8 +3206,17 @@
       this.lastUrl = win.location.href;
       this.flushIncremental = createDebounced(() => {
         if (this.pendingElements.size === 0) return;
-        const batch = Array.from(this.pendingElements);
+        const rawBatch = Array.from(this.pendingElements);
         this.pendingElements.clear();
+        const batchSet = new Set(rawBatch);
+        const batch = rawBatch.filter((el) => {
+          let cur = el.parentElement;
+          while (cur) {
+            if (batchSet.has(cur)) return false;
+            cur = cur.parentElement;
+          }
+          return true;
+        });
         this.handlers.onIncrementalNodes(batch);
       }, 300);
       this.flushNavigation = createDebounced((nextUrl) => {
@@ -3199,6 +3246,31 @@
       this.win.addEventListener("popstate", this.onUrlEvent);
       this.win.addEventListener("hashchange", this.onUrlEvent);
       this.win.navigation?.addEventListener("navigatesuccess", this.onNavigationApiEvent);
+    }
+    /**
+     * Temporarily pauses DOM mutation observation (e.g. when extension is disabled or site is paused)
+     * without tearing down SPA navigation listeners.
+     */
+    pauseObserver() {
+      this.flushIncremental.cancel();
+      this.pendingElements.clear();
+      if (this.mutationObserver) {
+        this.mutationObserver.disconnect();
+      }
+    }
+    /**
+     * Resumes DOM mutation observation after being paused.
+     */
+    resumeObserver() {
+      if (!this.started || !this.mutationObserver) return;
+      const target = this.doc.body ?? this.doc.documentElement;
+      if (target) {
+        this.mutationObserver.observe(target, {
+          childList: true,
+          subtree: true,
+          characterData: true
+        });
+      }
     }
     /**
      * Allows external signals (e.g., chrome.webNavigation.onHistoryStateUpdated from background)
@@ -3241,7 +3313,7 @@
       for (const m of mutations) {
         if (m.type === "characterData") {
           const parentEl = m.target.parentElement;
-          if (parentEl && !parentEl.closest?.("#ath-extension-root, #ath-dynamic-theme-styles") && !IGNORED_MUTATION_TAGS.has(parentEl.tagName.toUpperCase()) && (parentEl.textContent?.trim().length ?? 0) >= 20) {
+          if (parentEl && !IGNORED_MUTATION_TAGS.has(parentEl.tagName.toUpperCase()) && m.target.data.trim().length >= 20 && !parentEl.closest?.("#ath-extension-root, #ath-dynamic-theme-styles")) {
             this.pendingElements.add(parentEl);
             queuedAny = true;
           }
@@ -3249,13 +3321,13 @@
         }
         if (m.type !== "childList" || m.addedNodes.length === 0) continue;
         const targetEl = m.target;
-        if (targetEl && targetEl.closest?.("#ath-extension-root, #ath-dynamic-theme-styles")) {
+        if (targetEl && (targetEl.id === "ath-extension-root" || targetEl.id === "ath-dynamic-theme-styles" || targetEl.closest?.("#ath-extension-root, #ath-dynamic-theme-styles"))) {
           continue;
         }
         for (let i = 0; i < m.addedNodes.length; i++) {
           const node = m.addedNodes[i];
           if (node.nodeType === 3) {
-            if (targetEl && targetEl.nodeType === 1 && !IGNORED_MUTATION_TAGS.has(targetEl.tagName.toUpperCase()) && (targetEl.textContent?.trim().length ?? 0) >= 20) {
+            if (targetEl && targetEl.nodeType === 1 && !IGNORED_MUTATION_TAGS.has(targetEl.tagName.toUpperCase()) && node.data.trim().length >= 20) {
               this.pendingElements.add(targetEl);
               queuedAny = true;
             }
@@ -3265,7 +3337,10 @@
           const el = node;
           if (el.id === "ath-extension-root" || el.id === "ath-dynamic-theme-styles") continue;
           if (IGNORED_MUTATION_TAGS.has(el.tagName.toUpperCase())) continue;
-          if ((el.textContent?.trim().length ?? 0) < 20) continue;
+          if (!el.firstChild) continue;
+          if (el.firstChild === el.lastChild && el.firstChild.nodeType === 3 && el.firstChild.data.trim().length < 20) {
+            continue;
+          }
           this.pendingElements.add(el);
           queuedAny = true;
         }
@@ -3306,6 +3381,9 @@
     seenFingerprints = /* @__PURE__ */ new Set();
     lastAnalysis = null;
     manualCleared = false;
+    pendingFullAnalysis = false;
+    cachedLlmSiteUrl = null;
+    cachedLlmSiteValue = false;
     llmRefreshTimer = null;
     llmStreamingRetries = 0;
     metrics = {
@@ -3339,11 +3417,34 @@
     async init() {
       if (!isSupportedWebUrl(location.href)) return;
       this.settings = await loadSettings();
-      this.feedbackUi.setEnabled(this.settings.showFeedbackControls);
+      const state = this.getSiteActivityState();
+      this.feedbackUi.setEnabled(state.shouldHighlight && this.settings.showFeedbackControls);
       this.feedbackUi.start();
       this.lifecycle.start();
+      if (!state.shouldHighlight) {
+        this.lifecycle.pauseObserver();
+      }
       this.registerListeners();
-      await this.runFullAnalysis();
+      if (!state.shouldHighlight) {
+        this.notifyBadge(0, state.paused, state.excluded);
+        return;
+      }
+      this.pendingFullAnalysis = true;
+      this.scheduler.enqueue(() => {
+        this.pendingFullAnalysis = false;
+        void this.runFullAnalysis();
+      });
+    }
+    /**
+     * Returns cached LLM chat site detection for the current URL to avoid repeated DOM queries.
+     */
+    checkIsLlmSite() {
+      const href = location.href;
+      if (this.cachedLlmSiteUrl !== href) {
+        this.cachedLlmSiteUrl = href;
+        this.cachedLlmSiteValue = isLlmChatSite(document);
+      }
+      return this.cachedLlmSiteValue;
     }
     /**
      * Evaluates whether highlighting is currently allowed on this URL under user settings.
@@ -3361,17 +3462,22 @@
      * Performs a clean full-document extraction, classification, scoring, and render pass.
      */
     async runFullAnalysis() {
+      this.pendingFullAnalysis = false;
       this.scheduler.clearPending();
       this.processedElements = /* @__PURE__ */ new WeakSet();
       this.seenFingerprints.clear();
       const state = this.getSiteActivityState();
       if (!state.shouldHighlight) {
+        this.lifecycle.pauseObserver();
+        this.feedbackUi.setEnabled(false);
         this.renderer.clearAll();
         this.metrics.highlightedCount = 0;
         this.metrics.lastUpdatedAt = Date.now();
         this.notifyBadge(0, state.paused, state.excluded);
         return;
       }
+      this.lifecycle.resumeObserver();
+      this.feedbackUi.setEnabled(this.settings.showFeedbackControls);
       const analysis = analyzeDocument(document, this.settings);
       this.lastAnalysis = analysis;
       for (const b of analysis.blocks) {
@@ -3398,14 +3504,18 @@
     queueIncrementalBatch(roots) {
       const state = this.getSiteActivityState();
       if (!state.shouldHighlight) return;
-      if (isLlmChatSite(document)) {
+      if (this.checkIsLlmSite()) {
         this.scheduleLlmRefresh();
         return;
       }
       if (!this.lastAnalysis || this.lastAnalysis.blocks.length === 0) {
-        this.scheduler.enqueue(() => {
-          void this.runFullAnalysis();
-        });
+        if (!this.pendingFullAnalysis) {
+          this.pendingFullAnalysis = true;
+          this.scheduler.enqueue(() => {
+            this.pendingFullAnalysis = false;
+            void this.runFullAnalysis();
+          });
+        }
         return;
       }
       for (const root of roots) {
@@ -3496,6 +3606,7 @@
         window.clearTimeout(this.llmRefreshTimer);
         this.llmRefreshTimer = null;
       }
+      this.cachedLlmSiteUrl = null;
       this.llmStreamingRetries = 0;
       this.manualCleared = false;
       this.renderer.clearAll();
@@ -3699,12 +3810,15 @@
       this.feedbackUi.setEnabled(next.showFeedbackControls);
       const state = this.getSiteActivityState();
       if (!state.shouldHighlight) {
+        this.lifecycle.pauseObserver();
+        this.feedbackUi.setEnabled(false);
         this.scheduler.clearPending();
         this.renderer.clearAll();
         this.metrics.highlightedCount = 0;
         this.notifyBadge(0, state.paused, state.excluded);
         return;
       }
+      this.lifecycle.resumeObserver();
       const requiresRescore = prev.readingMode !== next.readingMode || prev.enabled !== next.enabled || prev.pausedHosts.length !== next.pausedHosts.length || prev.excludedPatterns.length !== next.excludedPatterns.length || this.renderer.getCount() === 0;
       if (requiresRescore) {
         await this.runFullAnalysis();
