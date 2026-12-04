@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy Policy — GlintRead Auto Text Highlighter</title>
+    <meta
+      name="description"
+      content="Privacy Policy for GlintRead Chrome Extension. 100% local processing, zero external servers, zero telemetry, and zero browsing history collection."
+    />
+    <link rel="canonical" href="https://glintread.vercel.app/privacy" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon32.png" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a href="/" class="brand" aria-label="GlintRead Home">
+          <img src="/assets/icon32.png" alt="GlintRead logo" width="32" height="32" />
+          <span>GlintRead</span>
+        </a>
+        <nav class="nav-links">
+          <a href="/">Home</a>
+          <a href="/#features">Features</a>
+          <a
+            href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm btn-ghost"
+          >
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="section">
+      <div class="container legal-doc">
+        <div class="badge">Effective Date: December 4, 2026</div>
+        <h1>Privacy Policy for GlintRead</h1>
+        <p class="lead">
+          GlintRead is built on a strict <strong>local-first, zero-telemetry</strong> architecture. Your reading
+          habits, webpage contents, and preferences never leave your browser.
+        </p>
+
+        <h2>1. Data Collection</h2>
+        <p>
+          GlintRead does <strong>not</strong> collect, transmit, sell, or share any personal data, browsing history,
+          webpage text, IP addresses, or usage analytics. The extension makes <strong>zero external network
+          requests</strong>.
+        </p>
+
+        <h2>2. Local Storage Only</h2>
+        <p>
+          All user settings—including your selected reading mode, highlight color preset, intensity, site exclusion
+          list, and optional local feedback signals (<em>Useful</em>, <em>Irrelevant</em>, or <em>Teach Selection</em>)—are
+          stored exclusively on your device using Chrome's <code>chrome.storage.local</code> API. You can clear all
+          stored data at any time via the extension's Reset button or by uninstalling the extension.
+        </p>
+
+        <h2>3. Chrome Permissions Explained</h2>
+        <ul>
+          <li>
+            <strong><code>storage</code>:</strong> Saves your preferences, exclusion list, and local feedback weights on
+            your device.
+          </li>
+          <li>
+            <strong><code>activeTab</code> &amp; Host Permissions (<code>http://*/*</code>, <code>https://*/*</code>):</strong>
+            Allows the local content script to read visible text nodes in the active tab, score sentences locally, and
+            render highlights using <code>CSS.highlights</code>.
+          </li>
+          <li>
+            <strong><code>webNavigation</code>:</strong> Detects single-page application (SPA) route changes so stale
+            highlights are cleared and new content is analyzed cleanly.
+          </li>
+          <li>
+            <strong><code>contextMenus</code>:</strong> Adds the optional right-click <em>"Teach Selection"</em> menu
+            action.
+          </li>
+        </ul>
+
+        <h2>4. Third-Party Services</h2>
+        <p>
+          GlintRead does not integrate with any third-party analytics, advertising SDKs, or external AI/LLM APIs. All
+          text classification and sentence scoring happen deterministically inside your browser.
+        </p>
+
+        <h2>5. Contact &amp; Open Source Verification</h2>
+        <p>
+          Because GlintRead is open-source, you can inspect the complete source code at
+          <a
+            href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            github.com/danishansari-dev/glintread-auto-text-highlighter
+          </a>. For questions or support, please open an issue in the repository.
+        </p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="/assets/icon32.png" alt="GlintRead" width="24" height="24" />
+          <span>GlintRead &mdash; Auto Text Highlighter &amp; Smart Reading Assistant</span>
+        </div>
+        <div class="footer-links">
+          <a href="/">Home</a>
+          <a
+            href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
