@@ -1,5 +1,5 @@
 /**
- * Interactive Chrome extension popup simulation & page-wide highlight controller.
+ * Interactive Chrome extension popup simulation, pinned scroll dock & page-wide highlight controller.
  */
 
 /**
@@ -22,96 +22,161 @@ function countActiveHighlights() {
 }
 
 /**
- * Updates the popup highlight counter badge to reflect active page-wide highlights.
+ * Updates all synced highlight counter badges (hero popup, floating popup, pinned button).
  */
 function syncHighlightCount() {
-  const countEl = document.getElementById('popup-count');
-  if (countEl) {
-    countEl.textContent = String(countActiveHighlights());
-  }
+  const countText = String(countActiveHighlights());
+  document.querySelectorAll('[data-glint-count]').forEach((el) => {
+    el.textContent = countText;
+  });
 }
 
 /**
- * Wires the right-side GlintRead popup controls to live page-wide highlight attributes.
+ * Synchronizes active button states and toggles across both hero and floating extension popups.
  */
-function initInteractiveExtensionPopup() {
-  const toggle = document.getElementById('popup-toggle');
-  const perfEl = document.getElementById('popup-perf');
-  const reanalyzeBtn = document.getElementById('popup-reanalyze');
-  const clearBtn = document.getElementById('popup-clear');
-  const modeButtons = document.querySelectorAll('.ext-seg-btn[data-mode]');
-  const intensityButtons = document.querySelectorAll('.ext-pill-btn[data-intensity]');
-  const colorButtons = document.querySelectorAll('.ext-swatch[data-theme]');
+function syncAllPopupControls() {
+  const enabled = document.body.getAttribute('data-glint-enabled') === 'true';
+  const mode = document.body.getAttribute('data-glint-mode') || 'balanced';
+  const intensity = document.body.getAttribute('data-glint-intensity') || 'standard';
+  const theme = document.body.getAttribute('data-glint-theme') || 'amber';
 
-  if (!toggle) return;
-
-  toggle.addEventListener('change', () => {
-    document.body.setAttribute('data-glint-enabled', String(toggle.checked));
-    syncHighlightCount();
+  document.querySelectorAll('[data-glint-toggle]').forEach((el) => {
+    el.checked = enabled;
   });
 
-  modeButtons.forEach((btn) => {
+  document.querySelectorAll('.ext-seg-btn[data-mode]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-mode') === mode);
+  });
+
+  document.querySelectorAll('.ext-pill-btn[data-intensity]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-intensity') === intensity);
+  });
+
+  document.querySelectorAll('.ext-swatch[data-theme]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-theme') === theme);
+  });
+
+  syncHighlightCount();
+}
+
+/**
+ * Wires both the hero popup and the pinned floating popup to live page-wide highlight state.
+ */
+function initInteractiveExtensionPopup() {
+  const toggles = document.querySelectorAll('[data-glint-toggle]');
+  if (!toggles.length) return;
+
+  toggles.forEach((toggle) => {
+    toggle.addEventListener('change', () => {
+      document.body.setAttribute('data-glint-enabled', String(toggle.checked));
+      syncAllPopupControls();
+    });
+  });
+
+  document.querySelectorAll('.ext-seg-btn[data-mode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = btn.getAttribute('data-mode');
       if (!mode) return;
       document.body.setAttribute('data-glint-enabled', 'true');
-      toggle.checked = true;
       document.body.setAttribute('data-glint-mode', mode);
-      modeButtons.forEach((b) => b.classList.toggle('active', b === btn));
-      syncHighlightCount();
+      syncAllPopupControls();
     });
   });
 
-  intensityButtons.forEach((btn) => {
+  document.querySelectorAll('.ext-pill-btn[data-intensity]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const intensity = btn.getAttribute('data-intensity');
       if (!intensity) return;
       document.body.setAttribute('data-glint-enabled', 'true');
-      toggle.checked = true;
       document.body.setAttribute('data-glint-intensity', intensity);
-      intensityButtons.forEach((b) => b.classList.toggle('active', b === btn));
-      syncHighlightCount();
+      syncAllPopupControls();
     });
   });
 
-  colorButtons.forEach((btn) => {
+  document.querySelectorAll('.ext-swatch[data-theme]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const theme = btn.getAttribute('data-theme');
       if (!theme) return;
       document.body.setAttribute('data-glint-enabled', 'true');
-      toggle.checked = true;
       document.body.setAttribute('data-glint-theme', theme);
-      colorButtons.forEach((b) => b.classList.toggle('active', b === btn));
-      syncHighlightCount();
+      syncAllPopupControls();
     });
   });
 
-  if (reanalyzeBtn) {
-    reanalyzeBtn.addEventListener('click', () => {
+  document.querySelectorAll('[data-glint-reanalyze]').forEach((btn) => {
+    btn.addEventListener('click', () => {
       const start = performance.now();
       document.body.setAttribute('data-glint-enabled', 'false');
-      syncHighlightCount();
+      syncAllPopupControls();
       window.setTimeout(() => {
         document.body.setAttribute('data-glint-enabled', 'true');
-        toggle.checked = true;
-        syncHighlightCount();
-        if (perfEl) {
-          const elapsed = Math.max(18, Math.round(performance.now() - start));
-          perfEl.textContent = `${elapsed} ms • 0 DOM edits`;
-        }
+        syncAllPopupControls();
+        const elapsed = Math.max(18, Math.round(performance.now() - start));
+        document.querySelectorAll('[data-glint-perf]').forEach((el) => {
+          el.textContent = `${elapsed} ms • 0 DOM edits`;
+        });
       }, 120);
     });
-  }
+  });
 
-  if (clearBtn) {
-    clearBtn.addEventListener('click', () => {
+  document.querySelectorAll('[data-glint-clear]').forEach((btn) => {
+    btn.addEventListener('click', () => {
       document.body.setAttribute('data-glint-enabled', 'false');
-      toggle.checked = false;
-      syncHighlightCount();
+      syncAllPopupControls();
     });
-  }
+  });
 
-  syncHighlightCount();
+  syncAllPopupControls();
+}
+
+/**
+ * Reveals the pinned Chrome-toolbar-style extension icon when scrolling past the hero popup
+ * and toggles its floating Glassmorphism popover on click.
+ */
+function initPinnedScrollDock() {
+  const dock = document.getElementById('pinned-ext-dock');
+  const btn = document.getElementById('pinned-ext-btn');
+  const popover = document.getElementById('pinned-ext-popover');
+  const heroDemo = document.getElementById('demo');
+  if (!dock || !btn || !popover) return;
+
+  const setOpen = (open) => {
+    popover.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  };
+
+  const updateDockVisibility = () => {
+    if (!heroDemo) {
+      dock.classList.toggle('visible', window.scrollY > 360);
+      return;
+    }
+    const rect = heroDemo.getBoundingClientRect();
+    const scrolledPastHero = rect.bottom < 220 || window.scrollY > 480;
+    dock.classList.toggle('visible', scrolledPastHero);
+    if (!scrolledPastHero) {
+      setOpen(false);
+    }
+  };
+
+  window.addEventListener('scroll', updateDockVisibility, { passive: true });
+  updateDockVisibility();
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpen(!popover.classList.contains('open'));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!dock.contains(e.target)) {
+      setOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  });
 }
 
 /**
@@ -137,5 +202,6 @@ function initMobileNav() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initInteractiveExtensionPopup();
+  initPinnedScrollDock();
   initMobileNav();
 });
