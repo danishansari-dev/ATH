@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="google-site-verification" content="xamV7ecDYC08IfK1Qi7XmdK677VaDV7nx8QqAezldOI" />
     <title>GlintRead — Auto Text Highlighter &amp; Smart Reading Assistant for Chrome</title>
     <meta
       name="description"
@@ -13,46 +14,99 @@
       content="GlintRead, auto text highlighter, smart reading assistant, Chrome extension, webpage highlighter, CSS highlights, privacy-first reader, article skimming tool"
     />
     <meta name="author" content="Danish Ansari" />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <meta name="theme-color" content="#0f172a" />
     <link rel="canonical" href="https://glintread.vercel.app/" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon32.png" />
     <link rel="apple-touch-icon" href="/assets/icon128.png" />
 
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GlintRead" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://glintread.vercel.app/" />
     <meta property="og:title" content="GlintRead — Auto Text Highlighter &amp; Smart Reading Assistant" />
     <meta
       property="og:description"
       content="Automatically spot key claims, stats, deadlines, and conclusions on any webpage. 100% local, zero DOM mutations, zero tracking."
     />
-    <meta property="og:image" content="https://glintread.vercel.app/assets/icon128.png" />
+    <meta property="og:image" content="https://glintread.vercel.app/assets/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GlintRead — Auto Web and Text Highlighter for Chrome" />
 
     <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="GlintRead — Auto Text Highlighter &amp; Smart Reading Assistant" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GlintRead — Auto Web &amp; Text Highlighter, Reading Assistant" />
     <meta
       name="twitter:description"
-      content="Privacy-first Chrome Manifest V3 reading assistant that highlights high-value content across 15+ site archetypes."
+      content="Free, private, no sign-up Chrome reading assistant that highlights key sentences locally with zero DOM mutations."
     />
-    <meta name="twitter:image" content="https://glintread.vercel.app/assets/icon128.png" />
+    <meta name="twitter:image" content="https://glintread.vercel.app/assets/og-image.png" />
 
     <!-- Structured Data -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "GlintRead — Auto Text Highlighter & Smart Reading Assistant",
-        "operatingSystem": "Chrome",
-        "applicationCategory": "BrowserApplication",
-        "url": "https://glintread.vercel.app/",
-        "downloadUrl": "https://github.com/danishansari-dev/glintread-auto-text-highlighter",
-        "description": "Privacy-first, offline-capable Chrome Manifest V3 extension that analyzes webpages and highlights high-value sentences without mutating the DOM.",
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "USD"
-        }
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "GlintRead",
+            "url": "https://glintread.vercel.app/"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "GlintRead — Auto Text Highlighter & Smart Reading Assistant",
+            "operatingSystem": "Chrome",
+            "applicationCategory": "BrowserApplication",
+            "url": "https://glintread.vercel.app/",
+            "downloadUrl": "https://github.com/danishansari-dev/glintread-auto-text-highlighter",
+            "description": "Privacy-first, offline-capable Chrome Manifest V3 extension that analyzes webpages and highlights high-value sentences without mutating the DOM.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does GlintRead highlight webpage text without breaking sites?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "GlintRead uses the W3C CSS Custom Highlight API (CSS.highlights) to paint highlights directly in the browser paint phase with zero DOM <mark> injections, keeping React, Vue, links, and forms intact."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does GlintRead send my browsing data or page text to external servers?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. GlintRead is 100% local and offline-capable. All 15-signal scoring, category detection, and feedback learning run inside your browser and are stored only in chrome.storage.local."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What types of websites does GlintRead support?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "GlintRead classifies and adapts to 15+ website archetypes, including News, Blogs, Technical Documentation, Research Papers, Wikipedia, E-Commerce, Jobs, Finance, Forums/Q&A, Recipes, and Single-Page Applications (SPAs)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I customize highlight density, colors, and excluded websites?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. You can switch between Minimal, Balanced, and Detailed reading modes, pick from 5 color presets (Amber, Mint, Sky, Rose, Violet) and 3 intensity levels, pause on any site, or add wildcard URL exclusion rules."
+                }
+              }
+            ]
+          }
+        ]
       }
     </script>
 
@@ -83,6 +137,7 @@
           <a href="#features">Features</a>
           <a href="#demo">Live Demo</a>
           <a href="#performance">Performance</a>
+          <a href="#faq">FAQ</a>
           <a href="/privacy">Privacy</a>
           <a
             href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
@@ -106,9 +161,10 @@
               Read Faster. Spot What Matters on <span class="accent-text">Any Webpage</span>.
             </h1>
             <p class="hero-subtitle">
-              <strong>GlintRead</strong> is a privacy-first auto text highlighter and smart reading assistant. It
-              scores sentences across 15+ site archetypes and highlights key claims, statistics, deadlines, and
-              verdicts&mdash;with <strong>zero DOM mutations</strong> and <strong>zero external servers</strong>.
+              <strong>GlintRead</strong> is a free, private, no-sign-up auto web &amp; text highlighter and smart
+              reading assistant. It scores sentences across 15+ site archetypes and highlights key claims, statistics,
+              deadlines, and verdicts&mdash;with <strong>zero DOM mutations</strong> and <strong>zero external
+              servers</strong>.
             </p>
             <div class="hero-actions">
               <a href="#install" class="btn btn-primary">Add to Chrome (Free)</a>
@@ -291,6 +347,53 @@
               <span class="metric-val">11.2 MB</span>
               <span class="metric-label">Live Chromium JS heap footprint on 200-paragraph stress test</span>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="section" id="faq">
+        <div class="container faq-wrap">
+          <div class="section-head">
+            <h2>Frequently Asked Questions</h2>
+            <p>Everything you need to know about GlintRead's local highlighting engine and privacy model.</p>
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item" open>
+              <summary>How does GlintRead highlight webpage text without breaking sites?</summary>
+              <p>
+                GlintRead uses the W3C CSS Custom Highlight API (<code>CSS.highlights</code>) to paint highlights
+                during the browser's render phase with <strong>zero DOM <code>&lt;mark&gt;</code> injections</strong>,
+                preserving React/Vue trees, links, buttons, and forms.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>Does GlintRead send my browsing data or page text to external servers?</summary>
+              <p>
+                No. GlintRead runs 100% locally and works offline. All 15-signal sentence scoring, page classification,
+                and feedback learning stay inside <code>chrome.storage.local</code> with zero telemetry.
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>What types of websites does GlintRead support?</summary>
+              <p>
+                GlintRead detects and tunes weights for 15+ archetypes including News, Blogs, Documentation, Research
+                Papers, Wikipedia, E-Commerce, Product Comparisons, Jobs, Finance, Forums/Q&amp;A, Recipes, and
+                dynamic Single-Page Applications (SPAs).
+              </p>
+            </details>
+
+            <details class="faq-item">
+              <summary>Can I customize highlight density, colors, and excluded websites?</summary>
+              <p>
+                Yes. Switch between <em>Minimal</em>, <em>Balanced</em>, and <em>Detailed</em> modes, choose from 5
+                color presets (Amber, Mint, Sky, Rose, Violet) and 3 intensity levels, pause on any domain in one
+                click, or add wildcard exclusion patterns.
+              </p>
+            </details>
           </div>
         </div>
       </section>
