@@ -4,7 +4,7 @@ chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: MENU_ID_MARK_MISSED,
-      title: "ATH: Mark as important (teach highlighter)",
+      title: "GlintRead: Mark as important (teach highlighter)",
       contexts: ["selection"]
     });
   });
