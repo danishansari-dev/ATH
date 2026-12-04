@@ -1,6 +1,10 @@
-# ATH — Intelligent Reading Highlighter (Chrome Manifest V3)
+# GlintRead — Auto Text Highlighter & Smart Reading Assistant (Chrome Manifest V3)
 
-**ATH (Adaptive Text Highlighter)** is a privacy-first, offline-capable Chrome Extension that automatically analyzes any webpage you visit, detects its content archetype(s), scores candidate sentences and clauses using a 15-signal hybrid algorithm, and highlights the information most likely to matter to a human reader—without mutating the page DOM or slowing down browsing.
+**GlintRead** is a privacy-first, offline-capable Chrome Extension that automatically analyzes any webpage you visit, detects its content archetype(s), scores candidate sentences and clauses using a 15-signal hybrid algorithm, and highlights the information most likely to matter to a human reader—without mutating the page DOM or slowing down browsing.
+
+* **Website:** [glintread.vercel.app](https://glintread.vercel.app/)
+* **Privacy Policy:** [glintread.vercel.app/privacy](https://glintread.vercel.app/privacy)
+* **Repository:** [github.com/danishansari-dev/glintread-auto-text-highlighter](https://github.com/danishansari-dev/glintread-auto-text-highlighter)
 
 ---
 
