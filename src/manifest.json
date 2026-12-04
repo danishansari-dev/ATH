@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "ATH — Intelligent Reading Highlighter",
-  "short_name": "ATH",
+  "name": "GlintRead — Auto Text & Web Highlighter, Reading Assistant",
+  "short_name": "GlintRead",
   "version": "1.0.0",
-  "description": "Privacy-first reading assistant that automatically identifies and highlights the most important information on any webpage.",
+  "description": "Free, private, no sign-up auto web & text highlighter. Highlights key points on any webpage locally with zero tracking.",
+  "homepage_url": "https://glintread.vercel.app/",
   "permissions": [
     "storage",
     "activeTab",
@@ -35,7 +36,7 @@
   ],
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "ATH Intelligent Highlighter",
+    "default_title": "GlintRead — Auto Text Highlighter",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
