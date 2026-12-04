@@ -112,6 +112,14 @@
     </script>
 
     <link rel="stylesheet" href="/styles.css" />
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-F36BMY875N"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-F36BMY875N');
+    </script>
   </head>
   <body>
     <header class="site-header">
@@ -138,6 +146,7 @@
           <a href="#features">Features</a>
           <a href="#demo">Live Demo</a>
           <a href="#performance">Performance</a>
+          <a href="/blog">Blog</a>
           <a href="#faq">FAQ</a>
           <a href="/privacy">Privacy</a>
           <a
@@ -352,6 +361,92 @@
         </div>
       </section>
 
+      <!-- Featured Companion Extension: SpeedMint -->
+      <section class="section section-alt" id="speedmint">
+        <div class="container">
+          <div class="companion-card">
+            <div class="companion-copy">
+              <div class="badge">More by the Creator &bull; Open Source</div>
+              <h2>SpeedMint &mdash; Video Speed Controller for Chrome &amp; Firefox</h2>
+              <p>
+                Love reading faster with GlintRead? Speed up your video learning too.
+                <strong>SpeedMint</strong> lets you control HTML5 video playback speed from <strong>0.25x to
+                10.0x</strong> on YouTube, courses, and any website&mdash;with custom shortcuts, instant 2x boost
+                (hold <code>X</code>), per-site rules, and 100% offline privacy.
+              </p>
+              <div class="hero-actions">
+                <a
+                  href="https://chromewebstore.google.com/detail/gjinmpjidodkbcgooeldokolkgejcfcp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-primary"
+                >
+                  SpeedMint on Chrome Web Store
+                </a>
+                <a
+                  href="https://speedmint.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-secondary"
+                >
+                  Visit speedmint.vercel.app
+                </a>
+                <a
+                  href="https://addons.mozilla.org/en-US/firefox/addon/universal-video-speed-ctrl/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn-ghost"
+                >
+                  Firefox Add-on
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Latest Blog Guides -->
+      <section class="section" id="guides">
+        <div class="container">
+          <div class="section-head">
+            <h2>Reading &amp; Browser Engineering Guides</h2>
+            <p>Learn how GlintRead works under the hood and how to build a faster, privacy-first workflow.</p>
+          </div>
+          <div class="blog-grid">
+            <article class="feature-card blog-card">
+              <div class="feature-tag">Reading Productivity</div>
+              <h3>
+                <a href="/blog/how-to-auto-highlight-key-sentences-chrome">
+                  How to Auto-Highlight Key Sentences in Chrome
+                </a>
+              </h3>
+              <p>How 15-signal local scoring surfaces claims, stats, deadlines, and conclusions without cloud AI.</p>
+              <a href="/blog/how-to-auto-highlight-key-sentences-chrome" class="blog-read-more">Read guide &rarr;</a>
+            </article>
+            <article class="feature-card blog-card">
+              <div class="feature-tag">Web Engineering</div>
+              <h3>
+                <a href="/blog/css-custom-highlight-api-vs-mark-tags">
+                  CSS.highlights vs. &lt;mark&gt; Tags
+                </a>
+              </h3>
+              <p>Why paint-phase highlighting avoids React/Vue DOM breaks and keeps dynamic SPAs fast.</p>
+              <a href="/blog/css-custom-highlight-api-vs-mark-tags" class="blog-read-more">Read guide &rarr;</a>
+            </article>
+            <article class="feature-card blog-card">
+              <div class="feature-tag">Study Stack</div>
+              <h3>
+                <a href="/blog/speed-up-online-learning-reading-and-video">
+                  Pair GlintRead with SpeedMint for Faster Learning
+                </a>
+              </h3>
+              <p>Combine automatic article highlighting with 0.25x–10.0x HTML5 video speed control.</p>
+              <a href="/blog/speed-up-online-learning-reading-and-video" class="blog-read-more">Read guide &rarr;</a>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- FAQ -->
       <section class="section" id="faq">
         <div class="container faq-wrap">
@@ -436,7 +531,9 @@
           <span>GlintRead &mdash; Auto Text Highlighter &amp; Smart Reading Assistant</span>
         </div>
         <div class="footer-links">
+          <a href="/blog">Blog</a>
           <a href="/privacy">Privacy Policy</a>
+          <a href="https://speedmint.vercel.app/" target="_blank" rel="noopener noreferrer">SpeedMint</a>
           <a
             href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
             target="_blank"
