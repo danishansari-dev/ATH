@@ -42,6 +42,14 @@
       }
     </script>
     <link rel="stylesheet" href="/styles.css" />
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-F36BMY875N"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('js', new Date());
+      gtag('config', 'G-F36BMY875N');
+    </script>
   </head>
   <body>
     <header class="site-header">
@@ -112,8 +120,10 @@
 
         <h2>4. Third-Party Services</h2>
         <p>
-          GlintRead does not integrate with any third-party analytics, advertising SDKs, or external AI/LLM APIs. All
-          text classification and sentence scoring happen deterministically inside your browser.
+          The GlintRead Chrome extension itself does not integrate with any third-party analytics, advertising SDKs, or
+          external AI/LLM APIs. All text classification and sentence scoring happen deterministically inside your
+          browser. (The separate informational website at <code>glintread.vercel.app</code> uses Google Analytics for
+          aggregate page-view metrics.)
         </p>
 
         <h2>5. Contact &amp; Open Source Verification</h2>
