@@ -248,6 +248,7 @@ export class HighlightRenderer {
   private readonly rangeToId = new WeakMap<AbstractRange, string>();
   private readonly fallbackMarks: HTMLElement[] = [];
   private dynamicSheet: CSSStyleSheet | null = null;
+  private lastThemeKey: string | null = null;
 
   /**
    * Constructs a renderer bound to a single Document.
@@ -263,6 +264,12 @@ export class HighlightRenderer {
    * @param settings - Active ExtensionSettings
    */
   public syncTheme(settings: ExtensionSettings): void {
+    const themeKey = `${settings.color}:${settings.intensity}`;
+    if (this.lastThemeKey === themeKey && (this.dynamicSheet || this.doc.getElementById(STYLE_ELEMENT_ID))) {
+      return;
+    }
+    this.lastThemeKey = themeKey;
+
     const cssText = buildThemeStylesheet(settings);
 
     if (
@@ -595,6 +602,8 @@ export class HighlightRenderer {
             }
           }
         }
+        // Native hit-test succeeded; avoid falling back to expensive getBoundingClientRect() scans.
+        return null;
       } catch {
         // Fallback to rect hit-testing if host environment rejects coordinates.
       }
