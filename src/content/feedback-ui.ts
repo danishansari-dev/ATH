@@ -225,9 +225,9 @@ export class FeedbackOverlayController {
   }
 
   private readonly onMouseMove = (event: MouseEvent): void => {
-    if (!this.enabled || this.pointerOverPill) return;
+    if (!this.enabled || this.pointerOverPill || this.renderer.getCount() === 0) return;
     const now = performance.now();
-    if (now - this.lastMoveCheck < 95) return;
+    if (now - this.lastMoveCheck < 120) return;
     this.lastMoveCheck = now;
 
     if (this.hoverTimer) {
