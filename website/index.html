@@ -121,7 +121,7 @@
       gtag('config', 'G-F36BMY875N');
     </script>
   </head>
-  <body>
+  <body data-glint-enabled="true" data-glint-mode="balanced" data-glint-intensity="standard" data-glint-theme="amber">
     <header class="site-header">
       <div class="container nav-inner">
         <a href="/" class="brand" aria-label="GlintRead Home">
@@ -172,9 +172,11 @@
             </h1>
             <p class="hero-subtitle">
               <strong>GlintRead</strong> is a free, private, no-sign-up auto web &amp; text highlighter and smart
-              reading assistant. It scores sentences across 15+ site archetypes and highlights key claims, statistics,
-              deadlines, and verdicts&mdash;with <strong>zero DOM mutations</strong> and <strong>zero external
-              servers</strong>.
+              reading assistant.
+              <span class="glint-hl" data-tier="primary">
+                It scores sentences across 15+ site archetypes and highlights key claims, statistics, deadlines, and
+                verdicts&mdash;with zero DOM mutations and zero external servers.
+              </span>
             </p>
             <div class="hero-actions">
               <a href="#install" class="btn btn-primary">Add to Chrome (Free)</a>
@@ -188,59 +190,101 @@
               </a>
             </div>
             <ul class="hero-trust">
-              <li>0 DOM <code>&lt;mark&gt;</code> injections via <code>CSS.highlights</code></li>
+              <li>
+                <span class="glint-hl" data-tier="supporting">0 DOM <code>&lt;mark&gt;</code> injections via <code>CSS.highlights</code></span>
+              </li>
               <li>15-signal local importance engine</li>
               <li>Works on SPAs &amp; infinite scroll</li>
             </ul>
+            <p class="hero-try-note">
+              <span class="glint-dot-pulse" aria-hidden="true"></span>
+              Try clicking the live <strong>GlintRead</strong> popup on the right&mdash;every change highlights this entire webpage in real time.
+            </p>
           </div>
 
-          <!-- Interactive Demo Card -->
-          <div class="demo-card" id="demo" aria-label="Interactive GlintRead highlighting demo">
-            <div class="demo-toolbar">
-              <div class="demo-brand">
-                <img src="/assets/icon32.png" alt="" width="20" height="20" />
-                <span>GlintRead Live Preview</span>
+          <!-- Interactive Live Extension Popup (simulates clicking the Chrome toolbar icon) -->
+          <aside class="popup-stage" id="demo" aria-label="Interactive GlintRead Chrome Extension Popup">
+            <div class="popup-chrome-hint">Live Extension Preview &bull; Click any control</div>
+            <div class="ext-popup">
+              <div class="ext-header">
+                <div class="ext-brand">
+                  <img src="/assets/icon32.png" alt="GlintRead" width="28" height="28" />
+                  <div>
+                    <div class="ext-title">GlintRead</div>
+                    <div class="ext-sub">glintread.vercel.app &bull; Active</div>
+                  </div>
+                </div>
+                <label class="ext-switch" title="Toggle highlights across this page">
+                  <input type="checkbox" id="popup-toggle" checked />
+                  <span class="ext-slider"></span>
+                </label>
               </div>
-              <div class="demo-controls">
-                <div class="pill-group" role="group" aria-label="Reading mode">
-                  <button type="button" class="pill-btn" data-mode="minimal">Minimal</button>
-                  <button type="button" class="pill-btn active" data-mode="balanced">Balanced</button>
-                  <button type="button" class="pill-btn" data-mode="detailed">Detailed</button>
+
+              <div class="ext-status-card" aria-live="polite">
+                <div class="ext-stat-box">
+                  <span class="ext-stat-label">Page Category</span>
+                  <strong class="ext-stat-value">Product / Docs</strong>
+                  <span class="ext-stat-meta">Interactive Landing</span>
                 </div>
-                <div class="color-dots" role="group" aria-label="Highlight color preset">
-                  <button type="button" class="color-dot active" data-theme="amber" title="Amber" aria-label="Amber"></button>
-                  <button type="button" class="color-dot" data-theme="mint" title="Mint" aria-label="Mint"></button>
-                  <button type="button" class="color-dot" data-theme="sky" title="Sky" aria-label="Sky"></button>
-                  <button type="button" class="color-dot" data-theme="rose" title="Rose" aria-label="Rose"></button>
-                  <button type="button" class="color-dot" data-theme="violet" title="Violet" aria-label="Violet"></button>
+                <div class="ext-stat-box ext-stat-count">
+                  <span class="ext-stat-label">Highlights</span>
+                  <strong class="ext-stat-number" id="popup-count">0</strong>
+                  <span class="ext-stat-meta" id="popup-perf">38 ms &bull; 0 DOM edits</span>
                 </div>
+              </div>
+
+              <div class="ext-reason-chips">
+                <span class="ext-chip">BM25 Centrality</span>
+                <span class="ext-chip">Statistics &amp; Metrics</span>
+                <span class="ext-chip">Key Claims</span>
+              </div>
+
+              <div class="ext-control-group">
+                <span class="ext-group-label">Reading Mode</span>
+                <div class="ext-segmented" role="radiogroup" aria-label="Reading Mode">
+                  <button type="button" class="ext-seg-btn" data-mode="minimal">
+                    <span>Minimal</span>
+                    <small>Core only</small>
+                  </button>
+                  <button type="button" class="ext-seg-btn active" data-mode="balanced">
+                    <span>Balanced</span>
+                    <small>Key + proof</small>
+                  </button>
+                  <button type="button" class="ext-seg-btn" data-mode="detailed">
+                    <span>Detailed</span>
+                    <small>Full context</small>
+                  </button>
+                </div>
+              </div>
+
+              <div class="ext-control-row">
+                <div class="ext-control-group ext-flex-1">
+                  <span class="ext-group-label">Intensity</span>
+                  <div class="ext-pill-row" role="radiogroup" aria-label="Highlight Intensity">
+                    <button type="button" class="ext-pill-btn" data-intensity="subtle">Subtle</button>
+                    <button type="button" class="ext-pill-btn active" data-intensity="standard">Standard</button>
+                    <button type="button" class="ext-pill-btn" data-intensity="vivid">Vivid</button>
+                  </div>
+                </div>
+
+                <div class="ext-control-group">
+                  <span class="ext-group-label">Color</span>
+                  <div class="ext-swatch-row" role="radiogroup" aria-label="Highlight Color">
+                    <button type="button" class="ext-swatch active" data-theme="amber" style="--sw: #f59e0b" title="Amber" aria-label="Amber"></button>
+                    <button type="button" class="ext-swatch" data-theme="mint" style="--sw: #10b981" title="Mint" aria-label="Mint"></button>
+                    <button type="button" class="ext-swatch" data-theme="sky" style="--sw: #38bdf8" title="Sky" aria-label="Sky"></button>
+                    <button type="button" class="ext-swatch" data-theme="rose" style="--sw: #fb7185" title="Rose" aria-label="Rose"></button>
+                    <button type="button" class="ext-swatch" data-theme="violet" style="--sw: #a78bfa" title="Violet" aria-label="Violet"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="ext-actions-grid">
+                <button type="button" class="ext-action-btn primary" id="popup-reanalyze">Re-analyze Page</button>
+                <button type="button" class="ext-action-btn" id="popup-clear">Remove Highlights</button>
               </div>
             </div>
-
-            <article class="demo-article" id="demo-article" data-mode="balanced" data-theme="amber">
-              <div class="demo-meta">Detected Archetype: <strong>Research / Technical Article</strong></div>
-              <h3>Why Browser Paint-Phase Highlighting Preserves Modern Web Apps</h3>
-              <p>
-                Traditional web highlighters wrap matched text inside injected HTML tags, which frequently breaks
-                virtual DOM reconciliation in React and Vue applications.
-                <span class="hl-primary">
-                  By using the W3C CSS Custom Highlight API (<code>CSS.highlights</code>), GlintRead renders
-                  highlights in the browser paint phase with zero DOM mutations.
-                </span>
-              </p>
-              <p>
-                Readers often spend minutes scanning long-form articles just to locate core conclusions or metrics.
-                <span class="hl-supporting">
-                  GlintRead evaluates 15 local signals&mdash;including BM25 centrality, statistics, definitions, and
-                  verdicts&mdash;to surface high-value clauses in under 150ms.
-                </span>
-                <span class="hl-detailed">
-                  Because all scoring and feedback learning run strictly inside <code>chrome.storage.local</code>, your
-                  browsing history never leaves your device.
-                </span>
-              </p>
-            </article>
-          </div>
+          </aside>
         </div>
       </section>
 
@@ -260,7 +304,7 @@
               <div class="feature-tag">Zero DOM Mutation</div>
               <h3>W3C <code>CSS.highlights</code> API</h3>
               <p>
-                Highlights are painted directly by the browser engine without injecting <code>&lt;mark&gt;</code> tags,
+                <span class="glint-hl" data-tier="primary">Highlights are painted directly by the browser engine without injecting <code>&lt;mark&gt;</code> tags,</span>
                 keeping React, Vue, links, forms, and layouts intact.
               </p>
             </article>
@@ -269,7 +313,7 @@
               <div class="feature-tag">15-Signal Engine</div>
               <h3>Beyond First-Sentence Bias</h3>
               <p>
-                Combines BM25/TF-IDF centrality, heading overlap, statistics, dates, prices, warnings, definitions,
+                <span class="glint-hl" data-tier="supporting">Combines BM25/TF-IDF centrality, heading overlap, statistics, dates, prices, warnings, definitions,</span>
                 and pros/cons with redundancy suppression.
               </p>
             </article>
@@ -278,8 +322,7 @@
               <div class="feature-tag">15+ Archetypes</div>
               <h3>Context-Aware Classification</h3>
               <p>
-                Automatically tunes scoring weights for News, Docs, Research Papers, E-Commerce, Jobs, Wikipedia,
-                Finance, Forums, Recipes, and hybrid pages.
+                <span class="glint-hl" data-tier="detailed">Automatically tunes scoring weights for News, Docs, Research Papers, E-Commerce, Jobs, Wikipedia, Finance, Forums, Recipes, and hybrid pages.</span>
               </p>
             </article>
 
@@ -287,8 +330,7 @@
               <div class="feature-tag">Contrast Aware</div>
               <h3>Dark &amp; Light Surface Adaptation</h3>
               <p>
-                Detects local background luminance around each block and routes highlights to contrast-safe light or
-                dark color buckets.
+                <span class="glint-hl" data-tier="supporting">Detects local background luminance around each block and routes highlights to contrast-safe light or dark color buckets.</span>
               </p>
             </article>
 
@@ -297,7 +339,7 @@
               <h3>SPA &amp; Infinite Scroll Ready</h3>
               <p>
                 Chunked <code>requestIdleCallback</code> scheduling, filtered <code>MutationObserver</code>, and
-                multi-signal SPA route cleanup keep dynamic apps smooth.
+                <span class="glint-hl" data-tier="detailed">multi-signal SPA route cleanup keep dynamic apps smooth.</span>
               </p>
             </article>
 
@@ -305,8 +347,7 @@
               <div class="feature-tag">100% Local</div>
               <h3>No Servers. No Telemetry.</h3>
               <p>
-                Everything&mdash;from page classification to your <em>Useful / Irrelevant / Teach Selection</em>
-                feedback&mdash;stays in <code>chrome.storage.local</code>.
+                <span class="glint-hl" data-tier="primary">Everything&mdash;from page classification to your feedback&mdash;stays in <code>chrome.storage.local</code>.</span>
               </p>
             </article>
           </div>
@@ -323,8 +364,8 @@
             </p>
             <ul class="check-list">
               <li>
-                <strong>3 Reading Modes:</strong> Switch between <em>Minimal</em> (core takeaways),
-                <em>Balanced</em> (default), and <em>Detailed</em> (full supporting context).
+                <strong>3 Reading Modes:</strong>
+                <span class="glint-hl" data-tier="supporting">Switch between Minimal (core takeaways), Balanced (default), and Detailed (full supporting context).</span>
               </li>
               <li>
                 <strong>5 Color Presets &amp; 3 Intensities:</strong> Choose <em>Amber</em>, <em>Mint</em>,
@@ -332,8 +373,8 @@
                 <em>Vivid</em>.
               </li>
               <li>
-                <strong>Site Exclusion Rules:</strong> Pause on any domain with one click or manage global wildcard
-                URL exclusion patterns.
+                <strong>Site Exclusion Rules:</strong>
+                <span class="glint-hl" data-tier="detailed">Pause on any domain with one click or manage global wildcard URL exclusion patterns.</span>
               </li>
               <li>
                 <strong>Local Feedback Learning:</strong> Mark highlights as <em>Useful</em> or <em>Irrelevant</em>,
@@ -347,7 +388,7 @@
             <p class="metrics-sub">Measured on a 200-paragraph (~8,000-word, 600-sentence) stress test:</p>
             <div class="metric-row">
               <span class="metric-val">139.93 ms</span>
-              <span class="metric-label">Total unit benchmark pipeline (65.47 ms DOM walk + 55.61 ms scoring)</span>
+              <span class="metric-label"><span class="glint-hl" data-tier="primary">Total unit benchmark pipeline (65.47 ms DOM walk + 55.61 ms scoring)</span></span>
             </div>
             <div class="metric-row">
               <span class="metric-val">0</span>
@@ -355,7 +396,7 @@
             </div>
             <div class="metric-row">
               <span class="metric-val">11.2 MB</span>
-              <span class="metric-label">Live Chromium JS heap footprint on 200-paragraph stress test</span>
+              <span class="metric-label"><span class="glint-hl" data-tier="detailed">Live Chromium JS heap footprint on 200-paragraph stress test</span></span>
             </div>
           </div>
         </div>
@@ -370,9 +411,11 @@
               <h2>SpeedMint &mdash; Video Speed Controller for Chrome &amp; Firefox</h2>
               <p>
                 Love reading faster with GlintRead? Speed up your video learning too.
-                <strong>SpeedMint</strong> lets you control HTML5 video playback speed from <strong>0.25x to
-                10.0x</strong> on YouTube, courses, and any website&mdash;with custom shortcuts, instant 2x boost
-                (hold <code>X</code>), per-site rules, and 100% offline privacy.
+                <span class="glint-hl" data-tier="supporting">
+                  SpeedMint lets you control HTML5 video playback speed from 0.25x to 10.0x on YouTube, courses, and
+                  any website&mdash;with custom shortcuts, instant 2x boost (hold <code>X</code>), per-site rules, and
+                  100% offline privacy.
+                </span>
               </p>
               <div class="hero-actions">
                 <a
@@ -459,8 +502,7 @@
             <details class="faq-item" open>
               <summary>How does GlintRead highlight webpage text without breaking sites?</summary>
               <p>
-                GlintRead uses the W3C CSS Custom Highlight API (<code>CSS.highlights</code>) to paint highlights
-                during the browser's render phase with <strong>zero DOM <code>&lt;mark&gt;</code> injections</strong>,
+                <span class="glint-hl" data-tier="primary">GlintRead uses the W3C CSS Custom Highlight API (<code>CSS.highlights</code>) to paint highlights during the browser's render phase with zero DOM <code>&lt;mark&gt;</code> injections,</span>
                 preserving React/Vue trees, links, buttons, and forms.
               </p>
             </details>
@@ -468,17 +510,14 @@
             <details class="faq-item">
               <summary>Does GlintRead send my browsing data or page text to external servers?</summary>
               <p>
-                No. GlintRead runs 100% locally and works offline. All 15-signal sentence scoring, page classification,
-                and feedback learning stay inside <code>chrome.storage.local</code> with zero telemetry.
+                <span class="glint-hl" data-tier="supporting">No. GlintRead runs 100% locally and works offline. All 15-signal sentence scoring, page classification, and feedback learning stay inside <code>chrome.storage.local</code> with zero telemetry.</span>
               </p>
             </details>
 
             <details class="faq-item">
               <summary>What types of websites does GlintRead support?</summary>
               <p>
-                GlintRead detects and tunes weights for 15+ archetypes including News, Blogs, Documentation, Research
-                Papers, Wikipedia, E-Commerce, Product Comparisons, Jobs, Finance, Forums/Q&amp;A, Recipes, and
-                dynamic Single-Page Applications (SPAs).
+                <span class="glint-hl" data-tier="detailed">GlintRead detects and tunes weights for 15+ archetypes including News, Blogs, Documentation, Research Papers, Wikipedia, E-Commerce, Product Comparisons, Jobs, Finance, Forums/Q&amp;A, Recipes, and dynamic Single-Page Applications (SPAs).</span>
               </p>
             </details>
 
