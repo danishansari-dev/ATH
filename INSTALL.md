@@ -1,4 +1,4 @@
-# ATH Chrome Extension — Installation Instructions
+# GlintRead Chrome Extension — Installation Instructions
 
 ## Quick Install (Pre-Built Unpacked Extension)
 
@@ -6,8 +6,8 @@
 2. Navigate to `chrome://extensions` in the address bar.
 3. Enable **Developer mode** using the toggle in the top-right corner.
 4. Click **Load unpacked**.
-5. Select the **`dist`** folder inside this repository (`ATH/dist`).
-6. Pin **ATH — Intelligent Reading Highlighter** from the Chrome Extensions toolbar puzzle icon for one-click access to reading modes, highlight color/intensity, site pause, and page analytics.
+5. Select the **`dist`** folder inside this repository (`glintread-auto-text-highlighter/dist`).
+6. Pin **GlintRead — Auto Text Highlighter & Smart Reading Assistant** from the Chrome Extensions toolbar puzzle icon for one-click access to reading modes, highlight color/intensity, site pause, and page analytics.
 
 ---
 
@@ -25,7 +25,7 @@ This typechecks, bundles TypeScript modules via `esbuild`, and writes the self-c
 
 To reload after source edits:
 1. Run `npm run build`
-2. Click the **Reload** icon on the ATH card inside `chrome://extensions`
+2. Click the **Reload** icon on the **GlintRead** card inside `chrome://extensions`
 3. Refresh open browser tabs
 
 ---
