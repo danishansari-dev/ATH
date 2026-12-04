@@ -47,6 +47,9 @@ class AthContentRuntime {
   private seenFingerprints = new Set<string>();
   private lastAnalysis: PipelineAnalysisResult | null = null;
   private manualCleared = false;
+  private pendingFullAnalysis = false;
+  private cachedLlmSiteUrl: string | null = null;
+  private cachedLlmSiteValue = false;
   private llmRefreshTimer: number | null = null;
   private llmStreamingRetries = 0;
   private metrics: PerformanceMetrics = {
@@ -84,12 +87,38 @@ class AthContentRuntime {
     if (!isSupportedWebUrl(location.href)) return;
 
     this.settings = await loadSettings();
-    this.feedbackUi.setEnabled(this.settings.showFeedbackControls);
+    const state = this.getSiteActivityState();
+    this.feedbackUi.setEnabled(state.shouldHighlight && this.settings.showFeedbackControls);
     this.feedbackUi.start();
     this.lifecycle.start();
+    if (!state.shouldHighlight) {
+      this.lifecycle.pauseObserver();
+    }
     this.registerListeners();
 
-    await this.runFullAnalysis();
+    if (!state.shouldHighlight) {
+      this.notifyBadge(0, state.paused, state.excluded);
+      return;
+    }
+
+    // Defer initial full-page scan to an idle frame so page load & hydration stay snappy.
+    this.pendingFullAnalysis = true;
+    this.scheduler.enqueue(() => {
+      this.pendingFullAnalysis = false;
+      void this.runFullAnalysis();
+    });
+  }
+
+  /**
+   * Returns cached LLM chat site detection for the current URL to avoid repeated DOM queries.
+   */
+  private checkIsLlmSite(): boolean {
+    const href = location.href;
+    if (this.cachedLlmSiteUrl !== href) {
+      this.cachedLlmSiteUrl = href;
+      this.cachedLlmSiteValue = isLlmChatSite(document);
+    }
+    return this.cachedLlmSiteValue;
   }
 
   /**
@@ -114,18 +143,24 @@ class AthContentRuntime {
    * Performs a clean full-document extraction, classification, scoring, and render pass.
    */
   private async runFullAnalysis(): Promise<void> {
+    this.pendingFullAnalysis = false;
     this.scheduler.clearPending();
     this.processedElements = new WeakSet<Element>();
     this.seenFingerprints.clear();
 
     const state = this.getSiteActivityState();
     if (!state.shouldHighlight) {
+      this.lifecycle.pauseObserver();
+      this.feedbackUi.setEnabled(false);
       this.renderer.clearAll();
       this.metrics.highlightedCount = 0;
       this.metrics.lastUpdatedAt = Date.now();
       this.notifyBadge(0, state.paused, state.excluded);
       return;
     }
+
+    this.lifecycle.resumeObserver();
+    this.feedbackUi.setEnabled(this.settings.showFeedbackControls);
 
     const analysis = analyzeDocument(document, this.settings);
     this.lastAnalysis = analysis;
@@ -159,16 +194,20 @@ class AthContentRuntime {
     const state = this.getSiteActivityState();
     if (!state.shouldHighlight) return;
 
-    if (isLlmChatSite(document)) {
+    if (this.checkIsLlmSite()) {
       this.scheduleLlmRefresh();
       return;
     }
 
     // If initial scan at document_idle saw an empty SPA shell, run a full analysis once content mounts.
     if (!this.lastAnalysis || this.lastAnalysis.blocks.length === 0) {
-      this.scheduler.enqueue(() => {
-        void this.runFullAnalysis();
-      });
+      if (!this.pendingFullAnalysis) {
+        this.pendingFullAnalysis = true;
+        this.scheduler.enqueue(() => {
+          this.pendingFullAnalysis = false;
+          void this.runFullAnalysis();
+        });
+      }
       return;
     }
 
@@ -275,6 +314,7 @@ class AthContentRuntime {
       window.clearTimeout(this.llmRefreshTimer);
       this.llmRefreshTimer = null;
     }
+    this.cachedLlmSiteUrl = null;
     this.llmStreamingRetries = 0;
     this.manualCleared = false;
     this.renderer.clearAll();
@@ -501,12 +541,16 @@ class AthContentRuntime {
 
     const state = this.getSiteActivityState();
     if (!state.shouldHighlight) {
+      this.lifecycle.pauseObserver();
+      this.feedbackUi.setEnabled(false);
       this.scheduler.clearPending();
       this.renderer.clearAll();
       this.metrics.highlightedCount = 0;
       this.notifyBadge(0, state.paused, state.excluded);
       return;
     }
+
+    this.lifecycle.resumeObserver();
 
     const requiresRescore =
       prev.readingMode !== next.readingMode ||
