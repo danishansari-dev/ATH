@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GlintRead — Auto Text Highlighter &amp; Smart Reading Assistant for Chrome</title>
+    <meta
+      name="description"
+      content="GlintRead is a privacy-first, offline-capable Chrome extension that automatically highlights the most important sentences on any webpage using zero-mutation CSS.highlights and a 15-signal local scoring engine."
+    />
+    <meta
+      name="keywords"
+      content="GlintRead, auto text highlighter, smart reading assistant, Chrome extension, webpage highlighter, CSS highlights, privacy-first reader, article skimming tool"
+    />
+    <meta name="author" content="Danish Ansari" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://glintread.vercel.app/" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/icon32.png" />
+    <link rel="apple-touch-icon" href="/assets/icon128.png" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://glintread.vercel.app/" />
+    <meta property="og:title" content="GlintRead — Auto Text Highlighter &amp; Smart Reading Assistant" />
+    <meta
+      property="og:description"
+      content="Automatically spot key claims, stats, deadlines, and conclusions on any webpage. 100% local, zero DOM mutations, zero tracking."
+    />
+    <meta property="og:image" content="https://glintread.vercel.app/assets/icon128.png" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="GlintRead — Auto Text Highlighter &amp; Smart Reading Assistant" />
+    <meta
+      name="twitter:description"
+      content="Privacy-first Chrome Manifest V3 reading assistant that highlights high-value content across 15+ site archetypes."
+    />
+    <meta name="twitter:image" content="https://glintread.vercel.app/assets/icon128.png" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "GlintRead — Auto Text Highlighter & Smart Reading Assistant",
+        "operatingSystem": "Chrome",
+        "applicationCategory": "BrowserApplication",
+        "url": "https://glintread.vercel.app/",
+        "downloadUrl": "https://github.com/danishansari-dev/glintread-auto-text-highlighter",
+        "description": "Privacy-first, offline-capable Chrome Manifest V3 extension that analyzes webpages and highlights high-value sentences without mutating the DOM.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-inner">
+        <a href="/" class="brand" aria-label="GlintRead Home">
+          <img src="/assets/icon32.png" alt="GlintRead logo" width="32" height="32" />
+          <span>GlintRead</span>
+        </a>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          id="nav-toggle"
+          aria-expanded="false"
+          aria-controls="primary-nav"
+          aria-label="Toggle navigation"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+        <nav class="nav-links" id="primary-nav">
+          <a href="#features">Features</a>
+          <a href="#demo">Live Demo</a>
+          <a href="#performance">Performance</a>
+          <a href="/privacy">Privacy</a>
+          <a
+            href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-sm btn-ghost"
+          >
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="badge">Chrome Manifest V3 &bull; 100% Local &amp; Offline-Capable</div>
+            <h1>
+              Read Faster. Spot What Matters on <span class="accent-text">Any Webpage</span>.
+            </h1>
+            <p class="hero-subtitle">
+              <strong>GlintRead</strong> is a privacy-first auto text highlighter and smart reading assistant. It
+              scores sentences across 15+ site archetypes and highlights key claims, statistics, deadlines, and
+              verdicts&mdash;with <strong>zero DOM mutations</strong> and <strong>zero external servers</strong>.
+            </p>
+            <div class="hero-actions">
+              <a href="#install" class="btn btn-primary">Add to Chrome (Free)</a>
+              <a
+                href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary"
+              >
+                View Source on GitHub
+              </a>
+            </div>
+            <ul class="hero-trust">
+              <li>0 DOM <code>&lt;mark&gt;</code> injections via <code>CSS.highlights</code></li>
+              <li>15-signal local importance engine</li>
+              <li>Works on SPAs &amp; infinite scroll</li>
+            </ul>
+          </div>
+
+          <!-- Interactive Demo Card -->
+          <div class="demo-card" id="demo" aria-label="Interactive GlintRead highlighting demo">
+            <div class="demo-toolbar">
+              <div class="demo-brand">
+                <img src="/assets/icon32.png" alt="" width="20" height="20" />
+                <span>GlintRead Live Preview</span>
+              </div>
+              <div class="demo-controls">
+                <div class="pill-group" role="group" aria-label="Reading mode">
+                  <button type="button" class="pill-btn" data-mode="minimal">Minimal</button>
+                  <button type="button" class="pill-btn active" data-mode="balanced">Balanced</button>
+                  <button type="button" class="pill-btn" data-mode="detailed">Detailed</button>
+                </div>
+                <div class="color-dots" role="group" aria-label="Highlight color preset">
+                  <button type="button" class="color-dot active" data-theme="amber" title="Amber" aria-label="Amber"></button>
+                  <button type="button" class="color-dot" data-theme="mint" title="Mint" aria-label="Mint"></button>
+                  <button type="button" class="color-dot" data-theme="sky" title="Sky" aria-label="Sky"></button>
+                  <button type="button" class="color-dot" data-theme="rose" title="Rose" aria-label="Rose"></button>
+                  <button type="button" class="color-dot" data-theme="violet" title="Violet" aria-label="Violet"></button>
+                </div>
+              </div>
+            </div>
+
+            <article class="demo-article" id="demo-article" data-mode="balanced" data-theme="amber">
+              <div class="demo-meta">Detected Archetype: <strong>Research / Technical Article</strong></div>
+              <h3>Why Browser Paint-Phase Highlighting Preserves Modern Web Apps</h3>
+              <p>
+                Traditional web highlighters wrap matched text inside injected HTML tags, which frequently breaks
+                virtual DOM reconciliation in React and Vue applications.
+                <span class="hl-primary">
+                  By using the W3C CSS Custom Highlight API (<code>CSS.highlights</code>), GlintRead renders
+                  highlights in the browser paint phase with zero DOM mutations.
+                </span>
+              </p>
+              <p>
+                Readers often spend minutes scanning long-form articles just to locate core conclusions or metrics.
+                <span class="hl-supporting">
+                  GlintRead evaluates 15 local signals&mdash;including BM25 centrality, statistics, definitions, and
+                  verdicts&mdash;to surface high-value clauses in under 150ms.
+                </span>
+                <span class="hl-detailed">
+                  Because all scoring and feedback learning run strictly inside <code>chrome.storage.local</code>, your
+                  browsing history never leaves your device.
+                </span>
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head">
+            <h2>Engineered for Speed, Accuracy, and Privacy</h2>
+            <p>
+              Built on cognitive load theory and eye-tracking research, GlintRead adapts to every page without slowing
+              down Chrome.
+            </p>
+          </div>
+
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-tag">Zero DOM Mutation</div>
+              <h3>W3C <code>CSS.highlights</code> API</h3>
+              <p>
+                Highlights are painted directly by the browser engine without injecting <code>&lt;mark&gt;</code> tags,
+                keeping React, Vue, links, forms, and layouts intact.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">15-Signal Engine</div>
+              <h3>Beyond First-Sentence Bias</h3>
+              <p>
+                Combines BM25/TF-IDF centrality, heading overlap, statistics, dates, prices, warnings, definitions,
+                and pros/cons with redundancy suppression.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">15+ Archetypes</div>
+              <h3>Context-Aware Classification</h3>
+              <p>
+                Automatically tunes scoring weights for News, Docs, Research Papers, E-Commerce, Jobs, Wikipedia,
+                Finance, Forums, Recipes, and hybrid pages.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">Contrast Aware</div>
+              <h3>Dark &amp; Light Surface Adaptation</h3>
+              <p>
+                Detects local background luminance around each block and routes highlights to contrast-safe light or
+                dark color buckets.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">Dynamic Pages</div>
+              <h3>SPA &amp; Infinite Scroll Ready</h3>
+              <p>
+                Chunked <code>requestIdleCallback</code> scheduling, filtered <code>MutationObserver</code>, and
+                multi-signal SPA route cleanup keep dynamic apps smooth.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-tag">100% Local</div>
+              <h3>No Servers. No Telemetry.</h3>
+              <p>
+                Everything&mdash;from page classification to your <em>Useful / Irrelevant / Teach Selection</em>
+                feedback&mdash;stays in <code>chrome.storage.local</code>.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Controls & Modes -->
+      <section class="section section-alt">
+        <div class="container split-grid">
+          <div>
+            <h2>Full Control Over How You Read</h2>
+            <p class="lead">
+              Tune highlight density, visual intensity, and site rules in one click from the popup or options page.
+            </p>
+            <ul class="check-list">
+              <li>
+                <strong>3 Reading Modes:</strong> Switch between <em>Minimal</em> (core takeaways),
+                <em>Balanced</em> (default), and <em>Detailed</em> (full supporting context).
+              </li>
+              <li>
+                <strong>5 Color Presets &amp; 3 Intensities:</strong> Choose <em>Amber</em>, <em>Mint</em>,
+                <em>Sky</em>, <em>Rose</em>, or <em>Violet</em> across <em>Subtle</em>, <em>Standard</em>, or
+                <em>Vivid</em>.
+              </li>
+              <li>
+                <strong>Site Exclusion Rules:</strong> Pause on any domain with one click or manage global wildcard
+                URL exclusion patterns.
+              </li>
+              <li>
+                <strong>Local Feedback Learning:</strong> Mark highlights as <em>Useful</em> or <em>Irrelevant</em>,
+                or use <em>Teach Selection</em> to train your local scorer.
+              </li>
+            </ul>
+          </div>
+
+          <div class="metrics-panel" id="performance">
+            <h3>Verified Local Benchmarks</h3>
+            <p class="metrics-sub">Measured on a 200-paragraph (~8,000-word, 600-sentence) stress test:</p>
+            <div class="metric-row">
+              <span class="metric-val">139.93 ms</span>
+              <span class="metric-label">Total unit benchmark pipeline (65.47 ms DOM walk + 55.61 ms scoring)</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-val">0</span>
+              <span class="metric-label">DOM node mutations across News, Docs, Wikipedia, E-Commerce &amp; Research</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-val">11.2 MB</span>
+              <span class="metric-label">Live Chromium JS heap footprint on 200-paragraph stress test</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Install / CTA -->
+      <section class="section" id="install">
+        <div class="container cta-box">
+          <h2>Ready to Skim Smarter with GlintRead?</h2>
+          <p>
+            Install GlintRead from the Chrome Web Store (coming soon) or load the open-source Manifest V3 build
+            directly in Chrome Developer Mode.
+          </p>
+          <div class="hero-actions center">
+            <a
+              href="https://github.com/danishansari-dev/glintread-auto-text-highlighter/blob/main/INSTALL.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary"
+            >
+              Read Installation Guide
+            </a>
+            <a
+              href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary"
+            >
+              Star on GitHub
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <img src="/assets/icon32.png" alt="GlintRead" width="24" height="24" />
+          <span>GlintRead &mdash; Auto Text Highlighter &amp; Smart Reading Assistant</span>
+        </div>
+        <div class="footer-links">
+          <a href="/privacy">Privacy Policy</a>
+          <a
+            href="https://github.com/danishansari-dev/glintread-auto-text-highlighter"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/danishansari-dev/glintread-auto-text-highlighter/issues"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Support
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
