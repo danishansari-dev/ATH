@@ -1,7 +1,8 @@
 {
-  "name": "ath-intelligent-highlighter",
+  "name": "glintread-auto-text-highlighter",
   "version": "1.0.0",
-  "description": "Local-first intelligent reading assistant Chrome extension that identifies and highlights high-value webpage content across 15+ site categories.",
+  "description": "Privacy-first, offline-capable Chrome extension that automatically highlights high-value webpage content across 15+ site categories.",
+  "homepage": "https://glintread.vercel.app/",
   "private": true,
   "type": "module",
   "scripts": {
