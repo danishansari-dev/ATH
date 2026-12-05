@@ -1,5 +1,59 @@
+// src/shared/url-matcher.ts
+function isSupportedWebUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 // src/background/service-worker.ts
 var MENU_ID_MARK_MISSED = "ath-mark-missed-important";
+var inFlightTabSyncs = /* @__PURE__ */ new Map();
+async function ensureTabInjectedAndSynced(tabId, knownUrl) {
+  const existing = inFlightTabSyncs.get(tabId);
+  if (existing) return existing;
+  const task = (async () => {
+    try {
+      let url = knownUrl;
+      if (!url) {
+        const tab = await chrome.tabs.get(tabId);
+        if (tab.discarded || tab.status === "unloaded") return;
+        url = tab.url;
+      }
+      if (!url || !isSupportedWebUrl(url)) return;
+      try {
+        await chrome.tabs.sendMessage(tabId, { type: "ATH_ENSURE_HIGHLIGHTED" });
+        return;
+      } catch {
+      }
+      if (!chrome.scripting) return;
+      await chrome.scripting.insertCSS({
+        target: { tabId },
+        files: ["content/highlighter.css"]
+      });
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: ["content/content-script.js"]
+      });
+    } catch {
+    } finally {
+      inFlightTabSyncs.delete(tabId);
+    }
+  })();
+  inFlightTabSyncs.set(tabId, task);
+  return task;
+}
+async function syncAllOpenTabs() {
+  try {
+    const tabs = await chrome.tabs.query({ url: ["http://*/*", "https://*/*"] });
+    await Promise.allSettled(
+      tabs.filter((tab) => tab.id !== void 0 && !tab.discarded).map((tab) => ensureTabInjectedAndSynced(tab.id, tab.url))
+    );
+  } catch {
+  }
+}
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
@@ -8,6 +62,28 @@ chrome.runtime.onInstalled.addListener(() => {
       contexts: ["selection"]
     });
   });
+  void syncAllOpenTabs();
+});
+chrome.runtime.onStartup.addListener(() => {
+  void syncAllOpenTabs();
+});
+chrome.tabs.onActivated.addListener(({ tabId }) => {
+  void ensureTabInjectedAndSynced(tabId);
+});
+chrome.windows.onFocusChanged.addListener((windowId) => {
+  if (windowId === chrome.windows.WINDOW_ID_NONE) return;
+  void chrome.tabs.query({ active: true, windowId }).then(([tab]) => {
+    if (tab?.id !== void 0 && !tab.discarded) {
+      return ensureTabInjectedAndSynced(tab.id, tab.url);
+    }
+    return void 0;
+  }).catch(() => {
+  });
+});
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === "complete" && tab.active && tab.url && isSupportedWebUrl(tab.url)) {
+    void ensureTabInjectedAndSynced(tabId, tab.url);
+  }
 });
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== MENU_ID_MARK_MISSED || !tab?.id) return;
