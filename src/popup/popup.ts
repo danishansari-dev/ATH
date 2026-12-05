@@ -169,7 +169,27 @@ async function initPopup(): Promise<void> {
       return;
     }
 
-    const snapshot = await sendToActiveTab({ type: 'ATH_GET_STATUS' });
+    let snapshot = await sendToActiveTab({ type: 'ATH_ENSURE_HIGHLIGHTED' });
+    if (!snapshot && chrome.scripting) {
+      try {
+        await chrome.scripting.insertCSS({
+          target: { tabId: activeTabId },
+          files: ['content/highlighter.css']
+        });
+        await chrome.scripting.executeScript({
+          target: { tabId: activeTabId },
+          files: ['content/content-script.js']
+        });
+        // Poll briefly while the newly injected content script finishes its initial scan.
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 120));
+          snapshot = await sendToActiveTab({ type: 'ATH_ENSURE_HIGHLIGHTED' });
+          if (snapshot) break;
+        }
+      } catch {
+        // Restricted pages (e.g., Chrome Web Store) cannot be scripted.
+      }
+    }
     renderPageStatus(snapshot);
   }
 }
