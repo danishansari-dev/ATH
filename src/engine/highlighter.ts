@@ -545,6 +545,38 @@ export class HighlightRenderer {
   }
 
   /**
+   * Prunes any active highlights whose underlying DOM nodes were detached (e.g. during
+   * background SPA re-renders) and returns the remaining connected highlight count.
+   * @returns Remaining active highlight count
+   */
+  public pruneDisconnected(): number {
+    if (this.activeItems.size === 0) return 0;
+
+    if (supportsCssHighlightApi()) {
+      this.syncNativeRegistry();
+      return this.activeItems.size;
+    }
+
+    const connectedIds = new Set<string>();
+    for (let i = this.fallbackMarks.length - 1; i >= 0; i--) {
+      const mark = this.fallbackMarks[i];
+      if (!mark.isConnected) {
+        this.fallbackMarks.splice(i, 1);
+      } else if (mark.dataset.athId) {
+        connectedIds.add(mark.dataset.athId);
+      }
+    }
+
+    for (const id of this.activeItems.keys()) {
+      if (!connectedIds.has(id)) {
+        this.activeItems.delete(id);
+      }
+    }
+
+    return this.activeItems.size;
+  }
+
+  /**
    * Returns snapshot array of active highlights (used by popup/telemetry).
    * @returns Active AppliedHighlightItem list
    */
