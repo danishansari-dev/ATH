@@ -147,3 +147,25 @@ test('resolveDomRangesForHighlight splits ranges around inline images so photos 
     assert.equal(r.intersectsNode(imgEl), false, 'No highlight range may intersect <img>');
   }
 });
+
+test('HighlightRenderer.pruneDisconnected removes highlights whose DOM nodes were detached', () => {
+  const dom = new JSDOM(
+    `<!doctype html><html><head><title>API Limits</title></head><body><main id="root">
+      <h1>API Limits</h1>
+      <p>Warning: Requests above 1,000 req/min trigger HTTP 429 errors immediately.</p>
+    </main></body></html>`,
+    { url: 'https://docs.example.com/limits' }
+  );
+  const doc = dom.window.document;
+  const res = analyzeDocument(doc, DEFAULT_SETTINGS);
+
+  const renderer = new HighlightRenderer(doc);
+  const count = renderer.apply(res.highlights, DEFAULT_SETTINGS, true);
+  assert.ok(count >= 1);
+  assert.equal(renderer.pruneDisconnected(), count);
+
+  // Simulate background SPA re-render detaching the highlighted DOM subtree.
+  doc.getElementById('root')!.innerHTML = '<p>Freshly rendered content.</p>';
+  assert.equal(renderer.pruneDisconnected(), 0);
+  assert.equal(renderer.getCount(), 0);
+});
