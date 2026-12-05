@@ -48,6 +48,7 @@ class AthContentRuntime {
   private lastAnalysis: PipelineAnalysisResult | null = null;
   private manualCleared = false;
   private pendingFullAnalysis = false;
+  private activeAnalysisPromise: Promise<void> | null = null;
   private cachedLlmSiteUrl: string | null = null;
   private cachedLlmSiteValue = false;
   private llmRefreshTimer: number | null = null;
@@ -140,48 +141,64 @@ class AthContentRuntime {
   }
 
   /**
-   * Performs a clean full-document extraction, classification, scoring, and render pass.
+   * Performs a clean full-document extraction, classification, scoring, and render pass,
+   * coalescing concurrent triggers (e.g., tab switch + visibilitychange).
    */
   private async runFullAnalysis(): Promise<void> {
-    this.pendingFullAnalysis = false;
-    this.scheduler.clearPending();
-    this.processedElements = new WeakSet<Element>();
-    this.seenFingerprints.clear();
-
-    const state = this.getSiteActivityState();
-    if (!state.shouldHighlight) {
-      this.lifecycle.pauseObserver();
-      this.feedbackUi.setEnabled(false);
-      this.renderer.clearAll();
-      this.metrics.highlightedCount = 0;
-      this.metrics.lastUpdatedAt = Date.now();
-      this.notifyBadge(0, state.paused, state.excluded);
-      return;
+    if (this.activeAnalysisPromise) {
+      return this.activeAnalysisPromise;
     }
 
-    this.lifecycle.resumeObserver();
-    this.feedbackUi.setEnabled(this.settings.showFeedbackControls);
+    const task = (async () => {
+      this.pendingFullAnalysis = false;
+      this.scheduler.clearPending();
+      this.processedElements = new WeakSet<Element>();
+      this.seenFingerprints.clear();
 
-    const analysis = analyzeDocument(document, this.settings);
-    this.lastAnalysis = analysis;
+      const state = this.getSiteActivityState();
+      if (!state.shouldHighlight) {
+        this.lifecycle.pauseObserver();
+        this.feedbackUi.setEnabled(false);
+        this.renderer.clearAll();
+        this.metrics.highlightedCount = 0;
+        this.metrics.lastUpdatedAt = Date.now();
+        this.notifyBadge(0, state.paused, state.excluded);
+        return;
+      }
 
-    for (const b of analysis.blocks) {
-      this.processedElements.add(b.element);
-      this.rememberFingerprint(b.fingerprint);
+      this.lifecycle.resumeObserver();
+      this.feedbackUi.setEnabled(this.settings.showFeedbackControls);
+
+      const analysis = analyzeDocument(document, this.settings);
+      this.lastAnalysis = analysis;
+
+      for (const b of analysis.blocks) {
+        this.processedElements.add(b.element);
+        this.rememberFingerprint(b.fingerprint);
+      }
+
+      const renderStart = performance.now();
+      const appliedCount = this.renderer.apply(analysis.highlights, this.settings, true);
+      const renderMs = Number((performance.now() - renderStart).toFixed(2));
+
+      this.metrics = {
+        ...analysis.metrics,
+        renderMs,
+        highlightedCount: this.renderer.getCount(),
+        lastUpdatedAt: Date.now()
+      };
+
+      this.notifyBadge(appliedCount, state.paused, state.excluded);
+    })();
+
+    this.activeAnalysisPromise = task;
+    try {
+      await task;
+    } finally {
+      if (this.activeAnalysisPromise === task) {
+        this.activeAnalysisPromise = null;
+      }
     }
-
-    const renderStart = performance.now();
-    const appliedCount = this.renderer.apply(analysis.highlights, this.settings, true);
-    const renderMs = Number((performance.now() - renderStart).toFixed(2));
-
-    this.metrics = {
-      ...analysis.metrics,
-      renderMs,
-      highlightedCount: this.renderer.getCount(),
-      lastUpdatedAt: Date.now()
-    };
-
-    this.notifyBadge(appliedCount, state.paused, state.excluded);
   }
 
   /**
@@ -473,15 +490,76 @@ class AthContentRuntime {
       });
     }
 
-    window.addEventListener('pagehide', () => {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        void this.ensureHighlighted();
+      }
+    });
+
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        void this.ensureHighlighted();
+      }
+    });
+
+    window.addEventListener('pagehide', (event) => {
       if (this.llmRefreshTimer !== null) {
         window.clearTimeout(this.llmRefreshTimer);
         this.llmRefreshTimer = null;
       }
-      this.scheduler.destroy();
-      this.lifecycle.destroy();
-      this.feedbackUi.destroy();
+      // Preserve runtime across bfcache navigation; only tear down on true page unload.
+      if (!event.persisted) {
+        this.scheduler.destroy();
+        this.lifecycle.destroy();
+        this.feedbackUi.destroy();
+      }
     });
+  }
+
+  /**
+   * Ensures highlights and settings are synchronized when a tab becomes active/visible,
+   * recovering from background throttling, missed storage events, or DOM re-renders.
+   */
+  private async ensureHighlighted(): Promise<void> {
+    if (!isSupportedWebUrl(location.href)) return;
+
+    this.lifecycle.notifyExternalNavigation(location.href);
+
+    const latestSettings = await loadSettings();
+    const settingsChanged =
+      latestSettings.enabled !== this.settings.enabled ||
+      latestSettings.readingMode !== this.settings.readingMode ||
+      latestSettings.intensity !== this.settings.intensity ||
+      latestSettings.color !== this.settings.color ||
+      latestSettings.showFeedbackControls !== this.settings.showFeedbackControls ||
+      latestSettings.pausedHosts.length !== this.settings.pausedHosts.length ||
+      latestSettings.excludedPatterns.length !== this.settings.excludedPatterns.length ||
+      latestSettings.pausedHosts.some((h, i) => h !== this.settings.pausedHosts[i]) ||
+      latestSettings.excludedPatterns.some((p, i) => p !== this.settings.excludedPatterns[i]);
+
+    if (settingsChanged) {
+      await this.applyUpdatedSettings(latestSettings);
+      return;
+    }
+
+    const state = this.getSiteActivityState();
+    if (!state.shouldHighlight) {
+      this.notifyBadge(0, state.paused, state.excluded);
+      return;
+    }
+
+    const connectedCount = this.renderer.pruneDisconnected();
+    if (
+      this.pendingFullAnalysis ||
+      this.lastAnalysis === null ||
+      this.lastAnalysis.blocks.length === 0 ||
+      connectedCount === 0
+    ) {
+      await this.runFullAnalysis();
+      return;
+    }
+
+    this.notifyBadge(connectedCount, state.paused, state.excluded);
   }
 
   /**
@@ -492,6 +570,9 @@ class AthContentRuntime {
   private async handleMessage(message: RuntimeMessage): Promise<unknown> {
     switch (message.type) {
       case 'ATH_GET_STATUS':
+        return this.buildStatusSnapshot();
+      case 'ATH_ENSURE_HIGHLIGHTED':
+        await this.ensureHighlighted();
         return this.buildStatusSnapshot();
       case 'ATH_REANALYZE':
         this.manualCleared = false;
