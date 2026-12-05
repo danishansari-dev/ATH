@@ -468,7 +468,25 @@ async function initPopup() {
       renderPageStatus(null);
       return;
     }
-    const snapshot = await sendToActiveTab({ type: "ATH_GET_STATUS" });
+    let snapshot = await sendToActiveTab({ type: "ATH_ENSURE_HIGHLIGHTED" });
+    if (!snapshot && chrome.scripting) {
+      try {
+        await chrome.scripting.insertCSS({
+          target: { tabId: activeTabId },
+          files: ["content/highlighter.css"]
+        });
+        await chrome.scripting.executeScript({
+          target: { tabId: activeTabId },
+          files: ["content/content-script.js"]
+        });
+        for (let attempt = 0; attempt < 5; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 120));
+          snapshot = await sendToActiveTab({ type: "ATH_ENSURE_HIGHLIGHTED" });
+          if (snapshot) break;
+        }
+      } catch {
+      }
+    }
     renderPageStatus(snapshot);
   }
 }
