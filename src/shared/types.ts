@@ -202,5 +202,6 @@ export type RuntimeMessage =
   | { type: 'ATH_CLEAR_HIGHLIGHTS' }
   | { type: 'ATH_SETTINGS_UPDATED'; settings: ExtensionSettings }
   | { type: 'ATH_SPA_NAVIGATED'; url: string }
+  | { type: 'ATH_ENSURE_HIGHLIGHTED' }
   | { type: 'ATH_MARK_MISSED_SELECTION'; selectionText?: string }
   | { type: 'ATH_UPDATE_BADGE'; count: number; paused: boolean; excluded: boolean };
